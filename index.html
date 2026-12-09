@@ -24,6 +24,9 @@ button, a, label, input, select { -webkit-tap-highlight-color: transparent; touc
 .qr-host > div { width: 100% !important; height: 100% !important; }
 .qr-host video { width: 100% !important; height: 100% !important; object-fit: cover; display: block; }
 .qr-frame > span { pointer-events: none; }
+.qr-cell { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 12px 8px; border: 1px solid #D9D9D9; border-radius: 8px; background: #fff; font: inherit; color: inherit; text-align: center; cursor: pointer; transition: all .2s; }
+.qr-cell.on { border-color: #1677FF; box-shadow: 0 0 0 1px #1677FF; background: #E6F4FF; }
+.qr-check { position: absolute; top: 6px; right: 6px; width: 22px; height: 22px; border-radius: 50%; background: #1677FF; color: #fff; display: flex; align-items: center; justify-content: center; }
 @media print {
   @page { margin: 12mm; }
   html, body { background: #fff !important; height: auto !important; }
@@ -33,6 +36,7 @@ button, a, label, input, select { -webkit-tap-highlight-color: transparent; touc
   .print-area { position: static !important; box-shadow: none !important; }
   .qr-sheet { overflow: visible !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
   .qr-cell { break-inside: avoid; }
+  .qr-cell.on { background: #fff !important; border-color: #D9D9D9 !important; box-shadow: none !important; }
 }
 /* ---- Prototyp-Styles (aus dem Design übernommen) ---- */
 body{margin:0}
@@ -279,34 +283,45 @@ button:focus-visible,select:focus-visible{outline:2px solid #91CAFF;outline-offs
 <svg class="ic" style="position:absolute;left:12px;top:12px;color:rgba(0,0,0,.45)" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
 <input class="inp" style="padding-left:36px" type="search" placeholder="Ort suchen" value="{{ treeQ }}" onChange="{{ setTreeQ }}">
 </label>
-<div class="card" style="padding:4px;max-height:280px;overflow-y:auto">
-<template data-k="for" data-list="{{ treeRows }}" data-as="n">
-<div style="display:flex;align-items:center;padding-left:{{ n.pad }}">
-<template data-k="if" data-value="{{ n.has }}"><button class="btn txt" style="width:40px;height:40px;padding:0;flex:none" aria-label="{{ n.toggleLabel }}" aria-expanded="{{ n.expanded }}" onClick="{{ n.toggle }}"><svg class="ic" style="transform:{{ n.chev }};transition:transform .2s" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></button></template>
-<template data-k="if" data-value="{{ n.leaf }}"><span style="width:40px;flex:none"></span></template>
-<button class="{{ n.cls }}" onClick="{{ n.pick }}"><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ n.name }}</span><span style="font-size:12px;color:rgba(0,0,0,.65)">{{ n.count }}</span></button>
-</div>
-</template>
-<template data-k="if" data-value="{{ noTree }}"><div style="padding:12px;color:rgba(0,0,0,.65)">Kein Ort gefunden.</div></template>
-</div>
-
-<template data-k="if" data-value="{{ hasSel }}">
-<section class="card" ref="{{ selCardRef }}" style="scroll-margin-top:16px">
-<div style="display:flex;align-items:flex-start;padding:4px 4px 4px 16px;border-bottom:1px solid #F0F0F0">
-<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;padding:8px 0">
-<div aria-label="Pfad" style="display:flex;flex-wrap:wrap;align-items:center;gap:4px">
-<template data-k="for" data-list="{{ selPath }}" data-as="b">
+<section class="card">
+<nav aria-label="Ortspfad" style="position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:2px;padding:4px 8px">
+<template data-k="for" data-list="{{ oCrumbs }}" data-as="b">
 <template data-k="if" data-value="{{ b.sep }}"><svg class="ic" style="width:12px;height:12px;color:rgba(0,0,0,.45)" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></template>
-<template data-k="if" data-value="{{ b.anc }}"><span style="font-size:12px;line-height:20px;color:rgba(0,0,0,.65)">{{ b.name }}</span></template>
-<template data-k="if" data-value="{{ b.last }}"><span style="font-size:16px;line-height:24px;font-weight:600">{{ b.name }}</span></template>
+<template data-k="if" data-value="{{ b.link }}"><button class="crumb" onClick="{{ b.go }}">{{ b.name }}</button></template>
+<template data-k="if" data-value="{{ b.more }}"><button class="crumb" aria-label="Ausgeblendete Ebenen anzeigen" aria-expanded="{{ oCrumbMenu }}" onClick="{{ toggleOCrumbMenu }}">…</button></template>
+<template data-k="if" data-value="{{ b.current }}"><span aria-current="location" style="padding:0 4px;font-weight:600">{{ b.name }}</span></template>
 </template>
+<template data-k="if" data-value="{{ oCrumbMenu }}">
+<div style="position:absolute;top:100%;left:8px;z-index:5;min-width:180px;padding:4px;background:#fff;border-radius:8px;box-shadow:0 6px 16px 0 rgba(0,0,0,.08),0 3px 6px -4px rgba(0,0,0,.12),0 9px 28px 8px rgba(0,0,0,.05)">
+<template data-k="for" data-list="{{ oHidden }}" data-as="h"><button class="node" onClick="{{ h.go }}">{{ h.name }}</button></template>
 </div>
+</template>
+</nav>
+<template data-k="if" data-value="{{ hasSel }}">
+<div style="display:flex;align-items:center;gap:0;padding:4px 4px 4px 16px;border-top:1px solid #F0F0F0;background:#FAFAFA">
+<div style="flex:1;min-width:0;display:flex;flex-direction:column">
+<span style="font-size:16px;line-height:24px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ selName }}</span>
 <span style="font-size:12px;line-height:20px;color:rgba(0,0,0,.65)">{{ selCountLabel }}</span>
 </div>
 <button class="btn txt ico" aria-label="{{ qrSelLabel }}" onClick="{{ showSelQr }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM14 18h2M18 14h2"></path></svg></button>
 <button class="btn txt ico" aria-label="{{ editSelLabel }}" onClick="{{ editSel }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"></path><path d="M13.5 6.5l4 4"></path></svg></button>
 <button class="btn txt ico" aria-label="{{ showSelLabel }}" onClick="{{ showSelItems }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"></path><path d="M3 8l9 5 9-5M12 13v8"></path></svg></button>
 </div>
+</template>
+<template data-k="for" data-list="{{ oFolders }}" data-as="f">
+<button onClick="{{ f.go }}" aria-label="{{ f.label }}" style="width:100%;min-height:48px;display:flex;align-items:center;gap:12px;padding:4px 12px 4px 16px;border:0;border-top:1px solid #F0F0F0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer">
+<svg class="ic" style="width:18px;height:18px;color:#1677FF" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>
+<span style="flex:1;min-width:0;display:flex;flex-direction:column"><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ f.name }}</span><template data-k="if" data-value="{{ f.hasSub }}"><span style="font-size:12px;line-height:18px;color:rgba(0,0,0,.65);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ f.sub }}</span></template></span>
+<span class="tag">{{ f.count }}</span>
+<svg class="ic" style="color:rgba(0,0,0,.45)" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+</button>
+</template>
+<template data-k="if" data-value="{{ oNoFolders }}"><div style="padding:10px 16px;border-top:1px solid #F0F0F0;font-size:12px;line-height:20px;color:rgba(0,0,0,.65)">{{ oNoFoldersText }}</div></template>
+</section>
+
+<template data-k="if" data-value="{{ hasSel }}">
+<section class="card" ref="{{ selCardRef }}" style="scroll-margin-top:16px">
+<div style="padding:10px 16px;font-weight:600;border-bottom:1px solid #F0F0F0">Gegenstände</div>
 <template data-k="for" data-list="{{ selItems }}" data-as="r">
 <div style="display:flex;align-items:center;gap:8px;padding:2px 4px 2px 16px;border-bottom:1px solid #F0F0F0">
 <span style="flex:1;min-width:0;display:flex;flex-direction:column"><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ r.name }}</span><template data-k="if" data-value="{{ r.hasWhere }}"><span style="font-size:12px;line-height:20px;color:rgba(0,0,0,.65)">{{ r.where }}</span></template></span>
@@ -598,28 +613,16 @@ button:focus-visible,select:focus-visible{outline:2px solid #91CAFF;outline-offs
 </div>
 </template>
 
-<template data-k="if" data-value="{{ qrOpen }}">
-<div style="position:absolute;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:24px">
-<button class="no-print" aria-label="Schließen" onClick="{{ closeQr }}" style="position:absolute;inset:0;width:100%;height:100%;border:0;background:rgba(0,0,0,.45);cursor:pointer"></button>
-<section class="print-area" role="dialog" aria-modal="true" aria-label="QR-Code" style="position:relative;width:100%;display:flex;flex-direction:column;align-items:center;gap:8px;padding:20px 24px;background:#fff;border-radius:8px;box-shadow:0 6px 16px 0 rgba(0,0,0,.08),0 3px 6px -4px rgba(0,0,0,.12),0 9px 28px 8px rgba(0,0,0,.05)">
-<h2 style="margin:0;font-size:20px;line-height:28px;font-weight:600;text-align:center">{{ qrName }}</h2>
-<div style="font-size:12px;line-height:20px;color:rgba(0,0,0,.65);text-align:center">{{ qrPath }}</div>
-<img src="{{ qrModalSrc }}" alt="{{ qrModalAlt }}" style="width:240px;height:240px">
-<p class="no-print" style="margin:0;font-size:12px;line-height:20px;color:rgba(0,0,0,.65);text-align:center">Screenshot machen oder drucken und an der Ablage anbringen. Der Code öffnet die Ablage in der App – auch mit der normalen Kamera-App.</p>
-<div class="no-print" style="display:flex;gap:8px;width:100%;margin-top:8px"><button class="btn" style="flex:1" onClick="{{ closeQr }}">Schließen</button><button class="btn pri" style="flex:1" onClick="{{ printPage }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V3h10v6"></path><rect x="3" y="9" width="18" height="8" rx="1"></rect><path d="M7 14h10v7H7z"></path></svg>Drucken</button></div>
-</section>
-</div>
-</template>
-
 <template data-k="if" data-value="{{ qrSheet }}">
 <div class="print-area" role="dialog" aria-modal="true" aria-label="QR-Codes aller Ablagen" style="position:absolute;inset:0;z-index:50;display:flex;flex-direction:column;background:#fff">
 <div class="no-print" style="flex:none;display:flex;align-items:center;gap:8px;padding:calc(6px + env(safe-area-inset-top)) 8px 6px 16px;border-bottom:1px solid #F0F0F0">
-<h2 style="flex:1;margin:0;font-size:16px;line-height:24px;font-weight:600">QR-Codes aller Ablagen</h2>
-<button class="btn pri" onClick="{{ printPage }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V3h10v6"></path><rect x="3" y="9" width="18" height="8" rx="1"></rect><path d="M7 14h10v7H7z"></path></svg>Drucken</button>
+<h2 style="flex:1;margin:0;font-size:16px;line-height:24px;font-weight:600">QR-Codes</h2>
+<button class="btn pri" onClick="{{ printPage }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V3h10v6"></path><rect x="3" y="9" width="18" height="8" rx="1"></rect><path d="M7 14h10v7H7z"></path></svg>{{ qrPrintLabel }}</button>
 <button class="btn txt ico" aria-label="Schließen" onClick="{{ closeQrSheet }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
 </div>
 <div class="qr-sheet" style="flex:1;min-height:0;overflow-y:auto;padding:16px 16px calc(16px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-content:start">
-<template data-k="for" data-list="{{ qrAll }}" data-as="q"><div class="qr-cell" style="display:flex;flex-direction:column;align-items:center;gap:2px;padding:12px 8px;border:1px solid #D9D9D9;border-radius:8px;text-align:center"><img src="{{ q.src }}" alt="{{ q.alt }}" style="width:100%;max-width:160px;height:auto"><span style="font-weight:600">{{ q.name }}</span><span style="font-size:12px;line-height:18px;color:rgba(0,0,0,.65)">{{ q.path }}</span></div></template>
+<p class="no-print" style="grid-column:1 / -1;margin:0;font-size:12px;line-height:20px;color:rgba(0,0,0,.65)">{{ qrSelHint }}<template data-k="if" data-value="{{ qrHasSel }}"> <button onClick="{{ qrClearSel }}" style="border:0;background:none;padding:0;font:inherit;color:#0958D9;cursor:pointer;text-decoration:underline">Auswahl aufheben</button></template></p>
+<template data-k="for" data-list="{{ qrAll }}" data-as="q"><button class="{{ q.cls }}" aria-pressed="{{ q.on }}" onClick="{{ q.toggle }}"><template data-k="if" data-value="{{ q.on }}"><span class="qr-check no-print" aria-hidden="true"><svg class="ic" style="width:14px;height:14px;stroke-width:3" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"></path></svg></span></template><img src="{{ q.src }}" alt="{{ q.alt }}" style="width:100%;max-width:160px;height:auto"><span style="font-weight:600">{{ q.name }}</span><span style="font-size:12px;line-height:18px;color:rgba(0,0,0,.65)">{{ q.path }}</span></button></template>
 </div>
 </div>
 </template>
@@ -636,6 +639,19 @@ button:focus-visible,select:focus-visible{outline:2px solid #91CAFF;outline-offs
 <template data-k="if" data-value="{{ camErr }}"><div role="alert" style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;color:#fff;background:#141414"><svg class="ic" style="width:32px;height:32px;color:rgba(255,255,255,.65)" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18"></path><path d="M10 5h4l2 2h3a2 2 0 0 1 2 2v8M17.5 19H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1"></path></svg><span style="font-size:14px;line-height:22px">{{ camError }}</span><button class="btn" onClick="{{ retryCam }}">Erneut versuchen</button></div></template>
 </div>
 <p style="margin:0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));text-align:center;font-size:14px;line-height:22px;color:rgba(255,255,255,.85)">Strichcode waagerecht in die Bildmitte halten, etwa 10–20 cm entfernt.</p>
+</div>
+</template>
+
+<template data-k="if" data-value="{{ qrOpen }}">
+<div style="position:absolute;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:24px">
+<button class="no-print" aria-label="Schließen" onClick="{{ closeQr }}" style="position:absolute;inset:0;width:100%;height:100%;border:0;background:rgba(0,0,0,.45);cursor:pointer"></button>
+<section class="print-area" role="dialog" aria-modal="true" aria-label="QR-Code" style="position:relative;width:100%;display:flex;flex-direction:column;align-items:center;gap:8px;padding:20px 24px;background:#fff;border-radius:8px;box-shadow:0 6px 16px 0 rgba(0,0,0,.08),0 3px 6px -4px rgba(0,0,0,.12),0 9px 28px 8px rgba(0,0,0,.05)">
+<h2 style="margin:0;font-size:20px;line-height:28px;font-weight:600;text-align:center">{{ qrName }}</h2>
+<div style="font-size:12px;line-height:20px;color:rgba(0,0,0,.65);text-align:center">{{ qrPath }}</div>
+<img src="{{ qrModalSrc }}" alt="{{ qrModalAlt }}" style="width:240px;height:240px">
+<p class="no-print" style="margin:0;font-size:12px;line-height:20px;color:rgba(0,0,0,.65);text-align:center">Screenshot machen oder drucken und an der Ablage anbringen. Der Code öffnet die Ablage in der App – auch mit der normalen Kamera-App.</p>
+<div class="no-print" style="display:flex;gap:8px;width:100%;margin-top:8px"><button class="btn" style="flex:1" onClick="{{ closeQr }}">Schließen</button><button class="btn pri" style="flex:1" onClick="{{ printPage }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V3h10v6"></path><rect x="3" y="9" width="18" height="8" rx="1"></rect><path d="M7 14h10v7H7z"></path></svg>Drucken</button></div>
+</section>
 </div>
 </template>
 
@@ -886,7 +902,7 @@ class Component extends DCLogic {
       treeOpen: { berlin: true, keller: true, kschrank: true }, treeQ: '', selLoc: 'kschrank',
       scanLoc: 'kschrank', scanOpen: {}, shopQty: {},
       c: blankC('item'), nameErr: false, toast: null, legend: false, modal: null,
-      camState: 'idle', camError: '', scanSheet: false, qrModal: null, qrSheet: false
+      camState: 'idle', camError: '', scanSheet: false, qrSheet: false, qrSel: {}, qrModal: null, oCrumbMenu: false
     };
   }
   componentWillUnmount() { clearTimeout(this._t); }
@@ -1165,31 +1181,29 @@ class Component extends DCLogic {
     const dLocName = dLoc ? byId[dLoc].name : '';
 
     /* Orte */
-    const tqr = s.treeQ.trim().toLowerCase();
-    const match = id => byId[id].name.toLowerCase().indexOf(tqr) >= 0 || kids(id).some(k => match(k.id));
-    const treeRows = [];
-    const walkT = (p, d) => kids(p).forEach(l => {
-      if (tqr && !match(l.id)) return;
-      const has = kids(l.id).length > 0;
-      const open = tqr ? true : !!s.treeOpen[l.id];
-      const n = items.filter(it => inTree(it.loc, l.id)).length;
-      treeRows.push({
-        name: l.name, pad: (d * 20) + 'px', has: has, leaf: !has, expanded: open,
-        chev: open ? 'rotate(90deg)' : 'none', toggleLabel: (open ? 'Zuklappen: ' : 'Aufklappen: ') + l.name,
-        toggle: () => { const o = Object.assign({}, s.treeOpen); o[l.id] = !open; this.setState({ treeOpen: o }); },
-        cls: s.selLoc === l.id ? 'node on' : 'node', count: String(n),
-        pick: () => {
-          this.setState({ selLoc: l.id });
-          setTimeout(() => { if (this._selCard && this._selCard.scrollIntoView) this._selCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, 60);
-        }
-      });
-      if (has && open) walkT(l.id, d + 1);
-    });
-    walkT(null, 0);
     const sel = byId[s.selLoc] ? s.selLoc : '';
+    const goSel = id => { this.setState({ selLoc: id || '', oCrumbMenu: false, treeQ: '' }); if (this._main) this._main.scrollTop = 0; };
     const chain = [];
     let cl = byId[sel];
     while (cl) { chain.unshift(cl); cl = byId[cl.parent]; }
+    const oRoot = { id: null, name: 'Orte' };
+    const anc = chain.slice(0, -1);   // the current place is named in the row below, so the path shows only its ancestors
+    let oShown = [oRoot].concat(anc), oHiddenRaw = [];
+    if (anc.length > 3) {
+      oHiddenRaw = anc.slice(1, anc.length - 2);
+      oShown = [oRoot, anc[0], { more: true }].concat(anc.slice(anc.length - 2));
+    }
+    const oCrumbs = oShown.map((c, i) => ({
+      sep: i > 0, more: !!c.more, current: !c.more && !sel, link: !c.more && !!sel,
+      name: c.name || '', go: () => goSel(c.id || '')
+    }));
+    const oHidden = oHiddenRaw.map(h => ({ name: h.name, go: () => goSel(h.id) }));
+    const tqr = s.treeQ.trim().toLowerCase();
+    const countIn = id => items.filter(it => inTree(it.loc, id)).length;
+    const oFolders = (tqr ? locs.filter(l => l.name.toLowerCase().indexOf(tqr) >= 0) : kids(sel || null)).map(l => {
+      const n = countIn(l.id);
+      return { name: l.name, sub: pathOf(l.id), hasSub: !!tqr, count: String(n), label: l.name + ' öffnen, ' + n + ' Gegenstände', go: () => goSel(l.id) };
+    });
     const selPath = chain.map((l, i) => ({ name: l.name, sep: i > 0, anc: i < chain.length - 1, last: i === chain.length - 1 }));
     const selRaw = sel ? items.filter(it => inTree(it.loc, sel)).sort((x, y) => {
       const dx = x.loc === sel ? 0 : 1, dy = y.loc === sel ? 0 : 1;
@@ -1256,12 +1270,19 @@ class Component extends DCLogic {
       camOn: s.camState === 'on', camStarting: s.camState === 'starting', camErr: s.camState === 'error', camError: s.camError || '',
       retryCam: () => this.setState({ camState: 'idle', camError: '' }),
       scanSheet: !!s.scanSheet, closeScanSheet: () => this.setState({ scanSheet: false, camState: 'idle', camError: '' }),
-      qrOpen: !!s.qrModal, qrName: s.qrModal ? s.qrModal.name : '', qrPath: s.qrModal ? s.qrModal.path : '',
       qrModalSrc: s.qrModal ? qrDataUri(locUrl(s.qrModal.id)) : '', qrModalAlt: s.qrModal ? 'QR-Code für ' + s.qrModal.name : '',
-      closeQr: () => this.setState({ qrModal: null }), printPage: () => window.print(),
-      qrSheet: !!s.qrSheet, openQrSheet: () => this.setState({ qrSheet: true }), closeQrSheet: () => this.setState({ qrSheet: false }),
-      qrAll: s.qrSheet ? ordered.map(o => ({ name: byId[o.value].name, path: o.label, src: qrDataUri(locUrl(o.value)), alt: 'QR-Code für ' + o.label })) : [],
-      showSelQr: () => this.setState({ qrModal: { id: sel, name: selName, path: pathOf(sel) } }), qrSelLabel: 'QR-Code von ' + selName + ' anzeigen',
+      printPage: () => window.print(),
+      qrSheet: !!s.qrSheet, openQrSheet: () => this.setState({ qrSheet: true, qrSel: {} }), closeQrSheet: () => this.setState({ qrSheet: false, qrSel: {} }),
+      qrAll: s.qrSheet ? ordered.map(o => {
+        const on = !!(s.qrSel || {})[o.value], anySel = Object.keys(s.qrSel || {}).some(k => s.qrSel[k]);
+        return { name: byId[o.value].name, path: o.label, src: qrDataUri(locUrl(o.value)), alt: 'QR-Code für ' + o.label, on: on,
+          cls: 'qr-cell' + (on ? ' on' : '') + (anySel && !on ? ' no-print' : ''),
+          toggle: () => { const n = Object.assign({}, s.qrSel); n[o.value] = !on; this.setState({ qrSel: n }); } };
+      }) : [],
+      qrHasSel: Object.keys(s.qrSel || {}).some(k => s.qrSel[k]),
+      qrPrintLabel: (n => n ? 'Auswahl drucken (' + n + ')' : 'Alle drucken')(Object.keys(s.qrSel || {}).filter(k => s.qrSel[k]).length),
+      qrSelHint: Object.keys(s.qrSel || {}).some(k => s.qrSel[k]) ? 'Nur die markierten Codes werden gedruckt.' : 'Tippe auf Codes, um nur diese zu drucken.',
+      qrClearSel: () => this.setState({ qrSel: {} }),
       manualEan: s.manualEan || '', manualErr: s.manualErr || '', manualErrOn: !!s.manualErr, manualCls: s.manualErr ? 'inp err' : 'inp',
       setManualEan: e => this.setState({ manualEan: e.target.value, manualErr: '' }),
       submitManualEan: e => { if (e && e.preventDefault) e.preventDefault(); this.submitManualEan(); },
@@ -1314,7 +1335,14 @@ class Component extends DCLogic {
 
       isOrte: screen === 'orte',
       newLoc: () => this.nav('create', { nameErr: false, c: Object.assign(blankC('loc'), { parent: sel }) }),
-      treeQ: s.treeQ, setTreeQ: e => this.setState({ treeQ: e.target.value }), treeRows: treeRows, noTree: treeRows.length === 0,
+      treeQ: s.treeQ, setTreeQ: e => this.setState({ treeQ: e.target.value }),
+      oCrumbs: oCrumbs, oHidden: oHidden, oCrumbMenu: !!s.oCrumbMenu, toggleOCrumbMenu: () => this.setState({ oCrumbMenu: !s.oCrumbMenu }),
+      oFolders: oFolders, oNoFolders: oFolders.length === 0, oNoFoldersText: tqr ? 'Kein Ort gefunden.' : 'Keine Unterorte.',
+      selName: selName,
+      qrOpen: !!s.qrModal, qrName: s.qrModal ? s.qrModal.name : '', qrPath: s.qrModal ? s.qrModal.path : '',
+      qrModalCells: s.qrModal ? qrCells(s.qrModal.id) : [],
+      closeQr: () => this.setState({ qrModal: null }), printPage: () => window.print(),
+      showSelQr: () => this.setState({ qrModal: { id: sel, name: selName, path: pathOf(sel) } }), qrSelLabel: 'QR-Code von ' + selName + ' anzeigen',
       hasSel: !!sel, selPath: selPath, selCardRef: el => { this._selCard = el; },
       selCountLabel: selRaw.length + (selRaw.length === 1 ? ' Gegenstand' : ' Gegenstände') + (selSubCount ? ' · ' + selSubCount + (selSubCount === 1 ? ' Unterort' : ' Unterorte') : ''),
       editSel: () => this.editLoc(sel), editSelLabel: 'Ort ' + selName + ' bearbeiten',

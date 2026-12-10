@@ -54,7 +54,7 @@ body{margin:0}
 .lbl{display:flex;flex-direction:column;gap:4px;min-width:0}
 .chk{position:relative;display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}.chk input{position:absolute;opacity:0;width:1px;height:1px;margin:0}
 .chk .bx{width:18px;height:18px;flex:none;border:1px solid #D9D9D9;border-radius:4px;background:#fff;color:#fff;display:inline-flex;align-items:center;justify-content:center;transition:all .2s}.chk:hover .bx{border-color:#1677FF}
-.chk input:checked + .bx{background:#1677FF;border-color:#1677FF}.chk input:focus-visible + .bx{outline:2px solid #91CAFF;outline-offset:1px}
+.chk input:checked + .bx{background:#1677FF;border-color:#1677FF}.chk.rad .bx{border-radius:50%}.chk.rad input:checked + .bx{background:#fff;border-color:#1677FF;box-shadow:inset 0 0 0 4px #1677FF}.chk input:focus-visible + .bx{outline:2px solid #91CAFF;outline-offset:1px}
 .tag{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 7px;border:1px solid #D9D9D9;border-radius:4px;background:#FAFAFA;font-size:12px;line-height:20px;white-space:nowrap;color:rgba(0,0,0,.88)}
 .tag.blue{background:#E6F4FF;border-color:#91CAFF;color:#0958D9}.tag.green{background:#F6FFED;border-color:#B7EB8F;color:#237804}.tag.orange{background:#FFF7E6;border-color:#FFD591;color:#AD4E00}.tag.purple{background:#F9F0FF;border-color:#D3ADF7;color:#531DAB}.tag.cyan{background:#E6FFFB;border-color:#87E8DE;color:#006D75}.tag.gold{background:#FFFBE6;border-color:#FFE58F;color:#874D00}.tag.red{background:#FFF1F0;border-color:#FFA39E;color:#CF1322}
 .card{background:#fff;border:1px solid #D9D9D9;border-radius:8px}
@@ -135,7 +135,7 @@ button:focus-visible,select:focus-visible{outline:2px solid #91CAFF;outline-offs
 <template data-k="if" data-value="{{ w.calm }}"><span style="font-size:12px;line-height:20px;color:rgba(0,0,0,.65)">{{ w.rel }}</span></template>
 </div>
 <div>
-<div style="font-weight:600">{{ w.title }}</div>
+<button onClick="{{ w.open }}" aria-label="{{ w.openLabel }}" style="display:block;padding:0;font-weight:600;border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer">{{ w.title }}</button>
 <div style="font-size: 12px; line-height: 20px; color: rgba(0,0,0,.65)">{{ w.sub }}</div>
 </div>
 <div style="display:flex;justify-content:flex-end;gap:8px">
@@ -226,7 +226,7 @@ button:focus-visible,select:focus-visible{outline:2px solid #91CAFF;outline-offs
 <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
 <template data-k="for" data-list="{{ filtered }}" data-as="it">
 <div class="card" style="position:relative;overflow:hidden">
-<button onClick="{{ it.edit }}" aria-label="{{ it.openLabel }}" style="width:100%;display:flex;flex-direction:column;padding:0;border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer">
+<button onClick="{{ it.open }}" aria-label="{{ it.openLabel }}" style="width:100%;display:flex;flex-direction:column;padding:0;border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer">
 <span style="position:relative;display:flex;align-items:center;justify-content:center;width:100%;height:112px;overflow:hidden;background:#FAFAFA;border-bottom:1px solid #F0F0F0;color:rgba(0,0,0,.25)">
 <template data-k="if" data-value="{{ it.hasImg }}"><img src="{{ it.img }}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"></template>
 <template data-k="if" data-value="{{ it.noImg }}"><svg class="ic" style="width:32px;height:32px;stroke-width:1.5" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><circle cx="9" cy="10" r="2"></circle><path d="M21 16l-5-5-9 9"></path></svg></template>
@@ -248,10 +248,10 @@ button:focus-visible,select:focus-visible{outline:2px solid #91CAFF;outline-offs
 <div style="display:flex;flex-direction:column;gap:8px">
 <template data-k="for" data-list="{{ filtered }}" data-as="it">
 <div class="card" style="display:flex;align-items:center;gap:8px;padding:8px 8px 8px 12px">
-<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:6px">
+<button onClick="{{ it.open }}" aria-label="{{ it.openLabel }}" style="flex:1;min-width:0;display:flex;flex-direction:column;gap:6px;padding:0;border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer">
 <div style="display:flex;align-items:center;gap:8px;min-width:0"><span style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ it.name }}</span><span class="tag gold">{{ it.locName }}</span></div>
 <div style="display:flex;flex-wrap:wrap;gap:4px"><template data-k="for" data-list="{{ it.tags }}" data-as="t"><span class="{{ t.cls }}"><template data-k="if" data-value="{{ t.icoWar }}"><svg class="ic" style="width:12px;height:12px" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"></path></svg></template><template data-k="if" data-value="{{ t.icoLent }}"><svg class="ic" style="width:12px;height:12px" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"></path></svg></template><template data-k="if" data-value="{{ t.icoBack }}"><svg class="ic" style="width:12px;height:12px" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 7L7 17M15 17H7V9"></path></svg></template>{{ t.label }}</span></template></div>
-</div>
+</button>
 <button class="btn ico" aria-label="{{ it.editLabel }}" onClick="{{ it.edit }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"></path><path d="M13.5 6.5l4 4"></path></svg></button>
 </div>
 </template>
@@ -268,6 +268,69 @@ button:focus-visible,select:focus-visible{outline:2px solid #91CAFF;outline-offs
 <template data-k="if" data-value="{{ dEmptyHere }}">
 <div class="card" style="padding:16px;color:rgba(0,0,0,.65);font-size:12px;line-height:20px;text-align:center">{{ dEmptyHereText }}</div>
 </template>
+</div>
+</template>
+
+<!-- GEGENSTAND (Detail) -->
+<template data-k="if" data-value="{{ isDetail }}">
+<div style="display:flex;flex-direction:column;gap:12px">
+<section class="card" style="overflow:hidden">
+<div style="position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;height:200px;background:#FAFAFA;border-bottom:1px solid #F0F0F0;color:rgba(0,0,0,.25)">
+<template data-k="if" data-value="{{ d.hasImg }}"><img src="{{ d.img }}" alt="{{ d.imgAlt }}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"></template>
+<template data-k="if" data-value="{{ d.noImg }}"><svg class="ic" style="width:40px;height:40px;stroke-width:1.5" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><circle cx="9" cy="10" r="2"></circle><path d="M21 16l-5-5-9 9"></path></svg><span style="font-size:12px;line-height:20px;color:rgba(0,0,0,.45)">Kein Foto</span></template>
+</div>
+<div style="display:flex;align-items:flex-start;gap:4px;padding:12px 8px 4px 16px">
+<div style="flex:1;min-width:0">
+<h2 style="margin:0;font-size:20px;line-height:28px;font-weight:600">{{ d.name }}</h2>
+<template data-k="if" data-value="{{ d.hasSub }}"><div style="color:rgba(0,0,0,.65)">{{ d.sub }}</div></template>
+</div>
+<button class="btn txt ico" aria-label="{{ d.favLabel }}" aria-pressed="{{ d.favPressed }}" onClick="{{ d.toggleFav }}" style="color:{{ d.favColor }}"><svg class="ic" style="width:20px;height:20px;fill:{{ d.favFill }}" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.7A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"></path></svg></button>
+<button class="btn ico" aria-label="{{ d.editLabel }}" onClick="{{ d.edit }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"></path><path d="M13.5 6.5l4 4"></path></svg></button>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:4px;padding:4px 16px 16px"><template data-k="for" data-list="{{ d.tags }}" data-as="t"><span class="{{ t.cls }}"><template data-k="if" data-value="{{ t.icoWar }}"><svg class="ic" style="width:12px;height:12px" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"></path></svg></template><template data-k="if" data-value="{{ t.icoLent }}"><svg class="ic" style="width:12px;height:12px" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"></path></svg></template><template data-k="if" data-value="{{ t.icoBack }}"><svg class="ic" style="width:12px;height:12px" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 7L7 17M15 17H7V9"></path></svg></template>{{ t.label }}</span></template></div>
+</section>
+
+<template data-k="if" data-value="{{ d.cons }}">
+<section class="card" style="display:flex;align-items:center;gap:12px;padding:12px 12px 12px 16px">
+<div style="flex:1;min-width:0">
+<div style="font-size:12px;line-height:20px;color:rgba(0,0,0,.65)">Bestand</div>
+<div style="font-size:24px;line-height:32px;font-weight:600;color:{{ d.amtColor }}">{{ d.amt }}</div>
+<div style="font-size:12px;line-height:20px;color:rgba(0,0,0,.65)">{{ d.minLabel }}</div>
+</div>
+<button class="btn" style="height:44px;min-width:64px;padding:0 14px;font-size:16px;font-weight:600" aria-label="{{ d.adjLabel }}" onClick="{{ d.adjust }}">+ / −</button>
+</section>
+</template>
+
+<template data-k="for" data-list="{{ d.tasks }}" data-as="w">
+<article class="card" style="padding:12px 16px;display:flex;flex-direction:column;gap:8px">
+<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+<span class="{{ w.tagCls }}"><template data-k="if" data-value="{{ w.icoWar }}"><svg class="ic" style="width:12px;height:12px" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"></path></svg></template><template data-k="if" data-value="{{ w.icoLent }}"><svg class="ic" style="width:12px;height:12px" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"></path></svg></template><template data-k="if" data-value="{{ w.icoBack }}"><svg class="ic" style="width:12px;height:12px" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 7L7 17M15 17H7V9"></path></svg></template>{{ w.kind }}</span>
+<span style="font-weight:600">{{ w.date }}</span>
+<template data-k="if" data-value="{{ w.urgent }}"><span style="font-size:12px;line-height:20px;color:#CF1322">{{ w.rel }}</span></template>
+<template data-k="if" data-value="{{ w.calm }}"><span style="font-size:12px;line-height:20px;color:rgba(0,0,0,.65)">{{ w.rel }}</span></template>
+</div>
+<template data-k="if" data-value="{{ w.hasSub }}"><div style="font-size:12px;line-height:20px;color:rgba(0,0,0,.65)">{{ w.sub }}</div></template>
+<div style="display:flex;justify-content:flex-end;gap:8px">
+<button class="btn fgreen" aria-label="{{ w.extendLabel }}" onClick="{{ w.extend }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>Verlängern</button>
+<template data-k="if" data-value="{{ w.canDone }}"><button class="btn fblue" aria-label="{{ w.doneLabel }}" onClick="{{ w.done }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"></path></svg>Erledigt</button></template>
+</div>
+</article>
+</template>
+
+<section class="card">
+<div style="padding:10px 16px;font-weight:600">Details</div>
+<button onClick="{{ d.goLoc }}" aria-label="{{ d.locLabel }}" style="width:100%;min-height:44px;display:flex;align-items:center;gap:12px;padding:8px 12px 8px 16px;border-top:1px solid #F0F0F0;border-right:0;border-bottom:0;border-left:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer">
+<span style="width:120px;flex:none;color:rgba(0,0,0,.65)">Ort</span>
+<span style="flex:1;min-width:0;color:#0958D9">{{ d.locPath }}</span>
+<svg class="ic" style="color:rgba(0,0,0,.45)" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+</button>
+<template data-k="for" data-list="{{ d.rows }}" data-as="r">
+<div style="display:flex;gap:12px;padding:10px 16px;border-top:1px solid #F0F0F0">
+<span style="width:120px;flex:none;color:rgba(0,0,0,.65)">{{ r.k }}</span>
+<span style="flex:1;min-width:0;overflow-wrap:anywhere">{{ r.v }}</span>
+</div>
+</template>
+</section>
 </div>
 </template>
 
@@ -324,8 +387,8 @@ button:focus-visible,select:focus-visible{outline:2px solid #91CAFF;outline-offs
 <div style="padding:10px 16px;font-weight:600;border-bottom:1px solid #F0F0F0">Gegenstände</div>
 <template data-k="for" data-list="{{ selItems }}" data-as="r">
 <div style="display:flex;align-items:center;gap:8px;padding:2px 4px 2px 16px;border-bottom:1px solid #F0F0F0">
-<span style="flex:1;min-width:0;display:flex;flex-direction:column"><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ r.name }}</span><template data-k="if" data-value="{{ r.hasWhere }}"><span style="font-size:12px;line-height:20px;color:rgba(0,0,0,.65)">{{ r.where }}</span></template></span>
-<span style="font-weight:600;white-space:nowrap;color:{{ r.amtColor }}">{{ r.amt }}</span>
+<button onClick="{{ r.open }}" aria-label="{{ r.openLabel }}" style="flex:1;min-width:0;min-height:44px;display:flex;align-items:center;gap:8px;padding:0;border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer"><span style="flex:1;min-width:0;display:flex;flex-direction:column"><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ r.name }}</span><template data-k="if" data-value="{{ r.hasWhere }}"><span style="font-size:12px;line-height:20px;color:rgba(0,0,0,.65)">{{ r.where }}</span></template></span>
+<span style="font-weight:600;white-space:nowrap;color:{{ r.amtColor }}">{{ r.amt }}</span></button>
 <button class="btn txt ico" aria-label="{{ r.editLabel }}" onClick="{{ r.edit }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"></path><path d="M13.5 6.5l4 4"></path></svg></button>
 </div>
 </template>
@@ -472,18 +535,6 @@ button:focus-visible,select:focus-visible{outline:2px solid #91CAFF;outline-offs
 <label class="lbl" style="grid-column:1 / -1"><span>Nachkaufmenge</span><input class="inp" type="number" min="1" value="{{ cRestock }}" onChange="{{ setCRestock }}"></label>
 </div>
 </template>
-<label class="chk"><input type="checkbox" checked="{{ cWar }}" onChange="{{ toggleWar }}"><span class="bx"><svg class="ic" style="width:12px;height:12px;stroke-width:3" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"></path></svg></span><span>Hat Garantie</span></label>
-<template data-k="if" data-value="{{ cWar }}">
-<label class="lbl" style="padding:0 0 8px 26px"><span>Garantie bis</span><input class="inp" type="date" value="{{ cWarDate }}" onChange="{{ setCWarDate }}"></label>
-</template>
-<label class="chk"><input type="checkbox" checked="{{ cBorrowed }}" onChange="{{ toggleBorrowed }}"><span class="bx"><svg class="ic" style="width:12px;height:12px;stroke-width:3" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"></path></svg></span><span>Ist geliehen</span></label>
-<template data-k="if" data-value="{{ cBorrowed }}">
-<label class="lbl" style="padding:0 0 8px 26px"><span>Geliehen von</span><input class="inp" placeholder="z. B. Stadtbücherei" value="{{ cBorrowedFrom }}" onChange="{{ setCBorrowedFrom }}"></label>
-</template>
-<label class="chk"><input type="checkbox" checked="{{ cLent }}" onChange="{{ toggleLent }}"><span class="bx"><svg class="ic" style="width:12px;height:12px;stroke-width:3" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"></path></svg></span><span>Ist verliehen</span></label>
-<template data-k="if" data-value="{{ cLent }}">
-<label class="lbl" style="padding:0 0 8px 26px"><span>Verliehen an</span><input class="inp" placeholder="z. B. Fred Müller" value="{{ cLentTo }}" onChange="{{ setCLentTo }}"></label>
-</template>
 <label class="chk"><input type="checkbox" checked="{{ cHasEan }}" onChange="{{ toggleEan }}"><span class="bx"><svg class="ic" style="width:12px;height:12px;stroke-width:3" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"></path></svg></span><span>Hat EAN</span></label>
 <template data-k="if" data-value="{{ cHasEan }}">
 <div style="display:flex;align-items:flex-end;gap:8px;padding:0 0 8px 26px">
@@ -491,6 +542,23 @@ button:focus-visible,select:focus-visible{outline:2px solid #91CAFF;outline-offs
 <button class="btn" onClick="{{ scanEan }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5v14M7 5v14M11 5v14M14 5v14M17 5v14M20 5v14"></path></svg>Scannen</button>
 </div>
 </template>
+<label class="chk"><input type="checkbox" checked="{{ cWar }}" onChange="{{ toggleWar }}"><span class="bx"><svg class="ic" style="width:12px;height:12px;stroke-width:3" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"></path></svg></span><span>Hat Garantie</span></label>
+<template data-k="if" data-value="{{ cWar }}">
+<label class="lbl" style="padding:0 0 8px 26px"><span>Garantie bis</span><input class="inp" type="date" value="{{ cWarDate }}" onChange="{{ setCWarDate }}"></label>
+</template>
+<fieldset style="margin:0;padding:4px 0 0;border:0;min-width:0">
+<legend style="padding:0;font-weight:600">Ausleihe</legend>
+<label class="chk rad"><input type="radio" name="loan" value="none" checked="{{ cLoanNone }}" onChange="{{ setLoanNone }}"><span class="bx"></span><span>Nicht geliehen oder verliehen</span></label>
+<label class="chk rad"><input type="radio" name="loan" value="borrowed" checked="{{ cBorrowed }}" onChange="{{ setLoanBorrowed }}"><span class="bx"></span><span>Ist geliehen</span></label>
+<label class="chk rad"><input type="radio" name="loan" value="lent" checked="{{ cLent }}" onChange="{{ setLoanLent }}"><span class="bx"></span><span>Ist verliehen</span></label>
+<template data-k="if" data-value="{{ cLoanOn }}">
+<div style="display:flex;flex-direction:column;gap:8px;padding:0 0 8px 26px">
+<label class="lbl"><span>{{ cLoanWhoLabel }}</span><input class="inp" placeholder="{{ cLoanWhoPh }}" value="{{ cLoanWho }}" onChange="{{ setCLoanWho }}"></label>
+<label class="lbl"><span>Rückgabedatum</span><input class="{{ cDueCls }}" type="date" min="{{ todayIso }}" aria-invalid="{{ cDueErrOn }}" value="{{ cLoanDue }}" onChange="{{ setCLoanDue }}"></label>
+<template data-k="if" data-value="{{ cDueErrOn }}"><span style="font-size:14px;line-height:22px;color:#CF1322">Bitte ein Rückgabedatum wählen.</span></template>
+</div>
+</template>
+</fieldset>
 </div>
 </div>
 </template>
@@ -582,6 +650,21 @@ button:focus-visible,select:focus-visible{outline:2px solid #91CAFF;outline-offs
 </div>
 <div style="display:flex;justify-content:flex-end;gap:8px"><button class="btn" onClick="{{ closeModal }}">Abbrechen</button><button class="btn pri" onClick="{{ remNConfirm }}">Entfernen</button></div>
 </section>
+</div>
+</template>
+
+<template data-k="if" data-value="{{ extOpen }}">
+<div style="position:absolute;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;padding:24px">
+<button aria-label="Abbrechen" onClick="{{ closeModal }}" style="position:absolute;inset:0;width:100%;height:100%;border:0;background:rgba(0,0,0,.45);cursor:pointer"></button>
+<form role="dialog" aria-modal="true" aria-label="{{ extTitle }}" onSubmit="{{ extConfirm }}" style="position:relative;width:100%;margin:0;display:flex;flex-direction:column;gap:16px;padding:20px 24px;background:#fff;border-radius:8px;box-shadow:0 6px 16px 0 rgba(0,0,0,.08),0 3px 6px -4px rgba(0,0,0,.12),0 9px 28px 8px rgba(0,0,0,.05)">
+<div>
+<h2 style="margin:0;font-size:16px;line-height:24px;font-weight:600">{{ extTitle }}</h2>
+<p style="margin:4px 0 0;color:rgba(0,0,0,.65)">{{ extInfo }}</p>
+</div>
+<label class="lbl"><span>{{ extLabel }}</span><input class="{{ extCls }}" type="date" min="{{ todayIso }}" aria-invalid="{{ extErrOn }}" value="{{ extDate }}" onChange="{{ setExtDate }}"></label>
+<template data-k="if" data-value="{{ extErrOn }}"><span style="margin-top:-8px;font-size:14px;line-height:22px;color:#CF1322">{{ extErr }}</span></template>
+<div style="display:flex;justify-content:flex-end;gap:8px"><button class="btn" type="button" onClick="{{ closeModal }}">Abbrechen</button><button class="btn pri" type="submit">Speichern</button></div>
+</form>
 </div>
 </template>
 
@@ -792,7 +875,7 @@ button:focus-visible,select:focus-visible{outline:2px solid #91CAFF;outline-offs
     root = document.getElementById('app');
     tpl = document.getElementById('app-template');
     var q = new URLSearchParams(location.search);
-    var screens = ['home', 'items', 'orte', 'scan', 'location', 'einkauf', 'create'];
+    var screens = ['home', 'items', 'detail', 'orte', 'scan', 'location', 'einkauf', 'create'];
     var props = {
       startScreen: screens.indexOf(q.get('screen')) >= 0 ? q.get('screen') : 'home',
       offline: q.get('offline') === '1' || q.get('offline') === 'true'
@@ -853,6 +936,7 @@ function makeItems() {
 function fmtDate(ms) { return new Date(ms).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' }); }
 function eur(n) { return Number(n).toLocaleString('de-DE', { style: 'currency', currency: 'EUR' }); }
 function pad2(n) { return String(n).padStart(2, '0'); }
+function fromIso(v) { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || ''); return m ? new Date(+m[1], +m[2] - 1, +m[3]).getTime() : NaN; }
 function isoDate(ms) { const d = new Date(ms); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
 function hashStr(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
 function qrCells(seed) {
@@ -888,7 +972,7 @@ function qrDataUri(text) {
   return (QR_CACHE[text] = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(q.createSvgTag({ cellSize: 8, margin: 32, scalable: true })));
 }
 function blankC(mode) {
-  return { mode: mode || 'item', editId: null, newId: 'l' + Date.now().toString(36), name: '', loc: '', tags: '', price: '', hasImg: false, cons: false, amount: '1', min: '1', restock: '1', war: false, warDate: '', hasEan: false, ean: '', parent: '', borrowed: false, borrowedFrom: '', lent: false, lentTo: '' };
+  return { mode: mode || 'item', editId: null, newId: 'l' + Date.now().toString(36), name: '', loc: '', tags: '', price: '', hasImg: false, cons: false, amount: '1', min: '1', restock: '1', war: false, warDate: '', hasEan: false, ean: '', parent: '', loan: 'none', loanWho: '', loanDue: '', dueErr: false };
 }
 
 class Component extends DCLogic {
@@ -900,7 +984,7 @@ class Component extends DCLogic {
       fOpen: false, fName: '', fLoc: '', fTag: '', fMin: '', fMax: '', fChips: {}, manualEan: '', manualErr: '',
       view: 'cards', itemMode: 'all', itemLoc: null, crumbMenu: false,
       treeOpen: { berlin: true, keller: true, kschrank: true }, treeQ: '', selLoc: 'kschrank',
-      scanLoc: 'kschrank', scanOpen: {}, shopQty: {},
+      scanLoc: 'kschrank', scanOpen: {}, shopQty: {}, detailId: 'laptop', detailFrom: 'items',
       c: blankC('item'), nameErr: false, toast: null, legend: false, modal: null,
       camState: 'idle', camError: '', scanSheet: false, qrSheet: false, qrSel: {}, qrModal: null, oCrumbMenu: false
     };
@@ -950,14 +1034,26 @@ class Component extends DCLogic {
   }
   extend(id, type) {
     const it = this.find(id);
-    if (type === 'war') {
-      this.commit(this.patchItem(id, { warranty: it.warranty + 365 * DAY }), 'Garantie von „' + it.name + '“ um 1 Jahr verlängert');
+    const cur = type === 'war' ? it.warranty : (type === 'back' ? it.borrowed.due : it.lent.due);
+    const sugg = type === 'war' ? cur + 365 * DAY : Math.max(cur, today0()) + 14 * DAY;
+    this.setState({ modal: { kind: 'extend', id: id, type: type, date: isoDate(sugg), err: '' } });
+  }
+  confirmExtend() {
+    const m = this.state.modal;
+    if (!m || m.kind !== 'extend') return;
+    const it = this.find(m.id);
+    const t = fromIso(m.date);
+    if (isNaN(t)) { this.setState({ modal: Object.assign({}, m, { err: 'Bitte ein Datum wählen.' }) }); return; }
+    if (t < today0()) { this.setState({ modal: Object.assign({}, m, { err: 'Das Datum darf nicht in der Vergangenheit liegen.' }) }); return; }
+    this.setState({ modal: null });
+    if (m.type === 'war') {
+      this.commit(this.patchItem(m.id, { warranty: t }), 'Garantie von „' + it.name + '“ bis ' + fmtDate(t) + ' verlängert');
       return;
     }
-    const key = type === 'back' ? 'borrowed' : 'lent';
+    const key = m.type === 'back' ? 'borrowed' : 'lent';
     const patch = {};
-    patch[key] = Object.assign({}, it[key], { due: it[key].due + 14 * DAY });
-    this.commit(this.patchItem(id, patch), 'Frist für „' + it.name + '“ um 14 Tage verlängert');
+    patch[key] = Object.assign({}, it[key], { due: t });
+    this.commit(this.patchItem(m.id, patch), 'Rückgabe von „' + it.name + '“ auf ' + fmtDate(t) + ' verschoben');
   }
   done(id, type) {
     const it = this.find(id);
@@ -1006,6 +1102,10 @@ class Component extends DCLogic {
       this.nav('create', { nameErr: false, c: Object.assign(blankC('item'), { loc: loc }) });
     }
   }
+  openItem(id) {
+    const from = this.cur() === 'detail' ? this.state.detailFrom : (this.cur() === 'create' ? 'items' : this.cur());
+    this.nav('detail', { detailId: id, detailFrom: from });
+  }
   editItem(id) {
     const it = this.find(id);
     const c = Object.assign(blankC('item'), {
@@ -1014,8 +1114,9 @@ class Component extends DCLogic {
       cons: !!it.cons, amount: String(it.amount || 1), min: String(it.min || 1), restock: String(it.restock || 1),
       war: !!it.warranty, warDate: it.warranty ? isoDate(it.warranty) : '',
       hasEan: !!it.ean, ean: it.ean || '', img: it.img || '',
-      borrowed: !!it.borrowed, borrowedFrom: it.borrowed ? it.borrowed.from || '' : '',
-      lent: !!it.lent, lentTo: it.lent ? it.lent.to || '' : ''
+      loan: it.borrowed ? 'borrowed' : (it.lent ? 'lent' : 'none'),
+      loanWho: it.borrowed ? it.borrowed.from || '' : (it.lent ? it.lent.to || '' : ''),
+      loanDue: it.borrowed ? isoDate(it.borrowed.due) : (it.lent ? isoDate(it.lent.due) : '')
     });
     this.nav('create', { nameErr: false, c: c });
   }
@@ -1040,6 +1141,7 @@ class Component extends DCLogic {
       this.toastMsg('Ort „' + name + '“ ' + (c.editId ? 'gespeichert' : 'erstellt'), false);
       return;
     }
+    if (c.loan !== 'none' && isNaN(fromIso(c.loanDue))) { this.setC({ dueErr: true }); return; }
     const base = c.editId ? this.find(c.editId) : {};
     const num = v => { const x = parseFloat(String(v).replace(',', '.')); return isNaN(x) ? 0 : x; };
     const it = Object.assign({}, base, {
@@ -1047,13 +1149,14 @@ class Component extends DCLogic {
       tags: c.tags.split(',').map(x => x.trim()).filter(Boolean), price: num(c.price),
       cons: c.cons, amount: c.cons ? Math.max(0, Math.round(num(c.amount))) : undefined,
       min: c.cons ? Math.max(0, Math.round(num(c.min))) : undefined, restock: c.cons ? Math.max(1, Math.round(num(c.restock))) : undefined, unit: base.unit || 'Stk.',
-      warranty: c.war && c.warDate ? new Date(c.warDate).getTime() : undefined,
+      warranty: c.war && c.warDate && !isNaN(fromIso(c.warDate)) ? fromIso(c.warDate) : undefined,
       ean: c.hasEan && c.ean ? c.ean : undefined, img: c.hasImg ? (c.img || base.img) : undefined,
-      borrowed: c.borrowed ? { from: c.borrowedFrom.trim(), due: base.borrowed ? base.borrowed.due : today0() + 14 * DAY } : undefined,
-      lent: c.lent ? { to: c.lentTo.trim(), due: base.lent ? base.lent.due : today0() + 14 * DAY } : undefined
+      borrowed: c.loan === 'borrowed' ? { from: c.loanWho.trim(), due: fromIso(c.loanDue) } : undefined,
+      lent: c.loan === 'lent' ? { to: c.loanWho.trim(), due: fromIso(c.loanDue) } : undefined
     });
     const items = c.editId ? s.items.map(x => (x.id === c.editId ? it : x)) : s.items.concat([it]);
-    this.nav('items', {});
+    if (c.editId && s.prev === 'detail') this.nav('detail', { detailId: c.editId });
+    else this.nav('items', {});
     this.commit(items, '„' + name + '“ ' + (c.editId ? 'gespeichert' : 'erstellt'));
   }
 
@@ -1075,11 +1178,12 @@ class Component extends DCLogic {
     walkO(null, 0);
 
     /* Navigation */
-    const tabOf = x => (x === 'location' ? 'scan' : x);
+    const tabOf0 = x => (x === 'location' ? 'scan' : x);
+    const tabOf = x => (x === 'detail' ? tabOf0(s.detailFrom || 'items') : tabOf0(x));
     const activeTab = screen === 'create' ? tabOf(s.prev) : tabOf(screen);
     const tc = t => (activeTab === t ? '#0958D9' : 'rgba(0,0,0,.65)');
     const ac = t => (activeTab === t ? 'page' : undefined);
-    const hasBack = screen === 'create' || screen === 'location';
+    const hasBack = screen === 'create' || screen === 'location' || screen === 'detail';
     const createTitle = (c.mode === 'loc' ? 'Ort' : 'Gegenstand') + (c.editId ? ' bearbeiten' : ' erstellen');
 
     /* Übersicht */
@@ -1098,6 +1202,7 @@ class Component extends DCLogic {
       return {
         kind: t.kind, tagCls: 'tag ' + t.cls, icoWar: t.type === 'war', icoLent: t.type === 'lent', icoBack: t.type === 'back', title: t.title, sub: t.sub, date: fmtDate(t.due), rel: rel,
         urgent: days <= 7, calm: days > 7, canDone: t.canDone,
+        open: () => this.openItem(t.it.id), openLabel: t.it.name + ' öffnen',
         extend: () => this.extend(t.it.id, t.type), extendLabel: 'Verlängern: ' + t.title,
         done: () => this.done(t.it.id, t.type), doneLabel: 'Erledigt: ' + t.title
       };
@@ -1126,7 +1231,8 @@ class Component extends DCLogic {
         favColor: fav ? '#CF1322' : 'rgba(0,0,0,.45)', favFill: fav ? 'currentColor' : 'none', favPressed: fav,
         favLabel: (fav ? 'Favorit entfernen: ' : 'Als Favorit markieren: ') + it.name,
         toggleFav: () => { const f = Object.assign({}, s.favs); f[it.id] = !fav; this.setState({ favs: f }); },
-        edit: () => this.editItem(it.id), editLabel: it.name + ' bearbeiten', openLabel: it.name + ' öffnen'
+        edit: () => this.editItem(it.id), editLabel: it.name + ' bearbeiten', openLabel: it.name + ' öffnen',
+        open: () => this.openItem(it.id)
       };
     };
     const fc = s.fChips;
@@ -1211,7 +1317,8 @@ class Component extends DCLogic {
     }) : [];
     const selItems = selRaw.map(it => ({
       name: it.name, where: pathOf(it.loc).replace(pathOf(sel) + ' / ', '').split(' / ').join(' › '), hasWhere: it.loc !== sel,
-      amt: amtLabel(it), amtColor: amtColor(it), edit: () => this.editItem(it.id), editLabel: it.name + ' bearbeiten'
+      amt: amtLabel(it), amtColor: amtColor(it), edit: () => this.editItem(it.id), editLabel: it.name + ' bearbeiten',
+      open: () => this.openItem(it.id), openLabel: it.name + ' öffnen'
     }));
     const selSubCount = sel ? locs.filter(l => l.id !== sel && inTree(l.id, sel)).length : 0;
     const selName = sel ? byId[sel].name : '';
@@ -1253,11 +1360,53 @@ class Component extends DCLogic {
       };
     });
 
+    /* Gegenstand-Detail */
+    const dIt = items.find(x => x.id === s.detailId) || items[0];
+    const dRel = due => { const days = Math.round((due - today) / DAY); return { days: days, text: days < 0 ? 'seit ' + (-days) + ' Tagen überfällig' : (days === 0 ? 'heute fällig' : (days === 1 ? 'morgen' : 'in ' + days + ' Tagen')) }; };
+    const dT = [];
+    if (dIt.borrowed) dT.push({ type: 'back', kind: 'Zurückgeben', cls: 'purple', due: dIt.borrowed.due, sub: dIt.borrowed.from ? 'Geliehen von ' + dIt.borrowed.from : 'Leihgeber nicht angegeben', canDone: true });
+    if (dIt.lent) dT.push({ type: 'lent', kind: 'Verliehen', cls: 'orange', due: dIt.lent.due, sub: dIt.lent.to ? 'Verliehen an ' + dIt.lent.to : 'Empfänger nicht angegeben', canDone: true });
+    if (dIt.warranty) dT.push({ type: 'war', kind: 'Garantie läuft ab', cls: 'blue', due: dIt.warranty, sub: '', canDone: false });
+    const dRows = [{ k: 'Tags', v: dIt.tags.join(', ') || '–' }, { k: 'Preis', v: dIt.price ? eur(dIt.price) : '–' }];
+    if (dIt.cons) { dRows.push({ k: 'Nachkaufgrenze', v: dIt.min + ' ' + dIt.unit }); dRows.push({ k: 'Nachkaufmenge', v: (dIt.restock || 1) + ' ' + dIt.unit }); }
+    if (dIt.ean) dRows.push({ k: 'EAN', v: dIt.ean });
+    if (dIt.warranty) dRows.push({ k: 'Garantie bis', v: fmtDate(dIt.warranty) });
+    if (dIt.borrowed) dRows.push({ k: 'Geliehen von', v: dIt.borrowed.from || '–' });
+    if (dIt.lent) dRows.push({ k: 'Verliehen an', v: dIt.lent.to || '–' });
+    const dFav = !!s.favs[dIt.id];
+    const dStatusN = dIt.tags.length + (dIt.warranty ? 1 : 0) + (dIt.lent ? 1 : 0) + (dIt.borrowed ? 1 : 0);
+    const d = {
+      name: dIt.name, sub: dIt.sub || '', hasSub: !!dIt.sub,
+      img: dIt.img || '', hasImg: !!dIt.img, noImg: !dIt.img, imgAlt: 'Foto: ' + dIt.name,
+      tags: dispTags(dIt).slice(0, dStatusN),
+      favColor: dFav ? '#CF1322' : 'rgba(0,0,0,.45)', favFill: dFav ? 'currentColor' : 'none', favPressed: dFav,
+      favLabel: (dFav ? 'Favorit entfernen: ' : 'Als Favorit markieren: ') + dIt.name,
+      toggleFav: () => { const f = Object.assign({}, s.favs); f[dIt.id] = !dFav; this.setState({ favs: f }); },
+      edit: () => this.editItem(dIt.id), editLabel: dIt.name + ' bearbeiten',
+      locPath: pathOf(dIt.loc) || 'Ohne Ort', locLabel: 'Ort ' + (pathOf(dIt.loc) || 'Ohne Ort') + ' öffnen',
+      goLoc: () => this.nav('orte', { selLoc: byId[dIt.loc] ? dIt.loc : '', treeQ: '', oCrumbMenu: false }),
+      cons: !!dIt.cons, amt: dIt.cons ? dIt.amount + ' ' + dIt.unit : '', amtColor: amtColor(dIt),
+      minLabel: low(dIt) ? 'Nachkaufgrenze erreicht – steht auf dem Einkaufszettel' : 'Nachkaufgrenze: ' + dIt.min + ' ' + dIt.unit,
+      adjust: () => this.setState({ modal: { kind: 'ean', id: dIt.id } }), adjLabel: 'Bestand von ' + dIt.name + ' ändern',
+      tasks: dT.map(t => {
+        const r = dRel(t.due);
+        return {
+          kind: t.kind, tagCls: 'tag ' + t.cls, icoWar: t.type === 'war', icoLent: t.type === 'lent', icoBack: t.type === 'back',
+          date: fmtDate(t.due), rel: r.text, urgent: r.days <= 7, calm: r.days > 7, sub: t.sub, hasSub: !!t.sub, canDone: t.canDone,
+          extend: () => this.extend(dIt.id, t.type), extendLabel: 'Verlängern: ' + t.kind,
+          done: () => this.done(dIt.id, t.type), doneLabel: 'Erledigt: ' + t.kind
+        };
+      }),
+      rows: dRows
+    };
+
     /* Modals */
     const m = s.modal;
     const mIt = m ? this.find(m.id) : null;
     const remNOpen = !!(m && mIt && m.kind === 'remN');
     const eanOpen = !!(m && mIt && m.kind === 'ean');
+    const extOpen = !!(m && mIt && m.kind === 'extend');
+    const extCur = extOpen ? (m.type === 'war' ? mIt.warranty : (m.type === 'back' ? (mIt.borrowed || {}).due : (mIt.lent || {}).due)) : 0;
     const mn = m && m.n ? m.n : 1;
 
     /* Erstellen */
@@ -1288,8 +1437,9 @@ class Component extends DCLogic {
       submitManualEan: e => { if (e && e.preventDefault) e.preventDefault(); this.submitManualEan(); },
       mainRef: el => { this._main = el; },
       hasBack: hasBack, noBack: !hasBack,
-      subTitle: screen === 'create' ? createTitle : 'Ablage gescannt',
-      goBack: () => this.nav(screen === 'location' ? 'scan' : (s.prev && s.prev !== 'create' ? s.prev : 'home')),
+      subTitle: screen === 'create' ? createTitle : (screen === 'detail' ? 'Gegenstand' : 'Ablage gescannt'),
+      goBack: () => this.nav(screen === 'location' ? 'scan' : (screen === 'detail' ? (s.detailFrom || 'items') : (s.prev && s.prev !== 'create' ? s.prev : 'home'))),
+      isDetail: screen === 'detail', d: d,
       openCreate: () => this.openCreate(),
       showFab: screen === 'items' || screen === 'orte',
       fabLabel: screen === 'orte' ? 'Ort erstellen' : 'Gegenstand erstellen',
@@ -1371,8 +1521,14 @@ class Component extends DCLogic {
       cHasImg: !!c.hasImg, cImg: c.img || '', cImgSet: !!c.img, addImg: () => { this.setC({ hasImg: true }); this.toastMsg('Bild hinzugefügt (Platzhalter)', false); }, removeImg: () => this.setC({ hasImg: false, img: '' }),
       cCons: !!c.cons, toggleCons: toggleField('cons'), cAmount: c.amount, setCAmount: setField('amount'), cMin: c.min, setCMin: setField('min'), cRestock: c.restock, setCRestock: setField('restock'),
       cWar: !!c.war, toggleWar: toggleField('war'), cWarDate: c.warDate, setCWarDate: setField('warDate'),
-      cBorrowed: !!c.borrowed, toggleBorrowed: toggleField('borrowed'), cBorrowedFrom: c.borrowedFrom, setCBorrowedFrom: setField('borrowedFrom'),
-      cLent: !!c.lent, toggleLent: toggleField('lent'), cLentTo: c.lentTo, setCLentTo: setField('lentTo'),
+      cLoanNone: c.loan === 'none', cBorrowed: c.loan === 'borrowed', cLent: c.loan === 'lent', cLoanOn: c.loan !== 'none',
+      setLoanNone: () => this.setC({ loan: 'none', dueErr: false }),
+      setLoanBorrowed: () => this.setC({ loan: 'borrowed', loanWho: c.loan === 'lent' ? '' : c.loanWho, loanDue: c.loanDue || isoDate(today0() + 28 * DAY), dueErr: false }),
+      setLoanLent: () => this.setC({ loan: 'lent', loanWho: c.loan === 'borrowed' ? '' : c.loanWho, loanDue: c.loanDue || isoDate(today0() + 14 * DAY), dueErr: false }),
+      cLoanWhoLabel: c.loan === 'lent' ? 'Verliehen an' : 'Geliehen von', cLoanWhoPh: c.loan === 'lent' ? 'z. B. Fred Müller' : 'z. B. Stadtbücherei',
+      cLoanWho: c.loanWho, setCLoanWho: setField('loanWho'),
+      cLoanDue: c.loanDue, setCLoanDue: e => this.setC({ loanDue: e.target.value, dueErr: false }),
+      cDueErrOn: !!c.dueErr, cDueCls: c.dueErr ? 'inp err' : 'inp', todayIso: isoDate(today0()),
       cHasEan: !!c.hasEan, toggleEan: toggleField('hasEan'), cEan: c.ean, setCEan: setField('ean'),
       scanEan: () => this.setState({ scanSheet: true, camState: 'idle', camError: '' }),
       cParent: c.parent, setCParent: setField('parent'), parentOpts: parentOpts,
@@ -1383,6 +1539,13 @@ class Component extends DCLogic {
       hasToast: !!s.toast, toastText: s.toast ? s.toast.text : '', toastUndo: !!(s.toast && s.toast.undo),
 
       closeModal: () => this.setState({ modal: null }),
+      extOpen: extOpen,
+      extTitle: extOpen ? (m.type === 'war' ? 'Garantie verlängern' : 'Rückgabe verlängern') : '',
+      extInfo: extOpen ? '„' + mIt.name + '“ – bisher ' + (m.type === 'war' ? 'Garantie bis ' : 'Rückgabe am ') + fmtDate(extCur) : '',
+      extLabel: extOpen && m.type === 'war' ? 'Neues Garantie-Ende' : 'Neues Rückgabedatum',
+      extDate: extOpen ? m.date : '', extErr: extOpen ? m.err || '' : '', extErrOn: !!(extOpen && m.err), extCls: extOpen && m.err ? 'inp err' : 'inp',
+      setExtDate: e => this.setState({ modal: Object.assign({}, this.state.modal, { date: e.target.value, err: '' }) }),
+      extConfirm: e => { if (e && e.preventDefault) e.preventDefault(); this.confirmExtend(); },
       remNOpen: remNOpen,
       remNTitle: remNOpen ? 'Wie viele „' + mIt.name + '“ sollen entfernt werden?' : '',
       remNInfo: remNOpen ? 'Bestand: ' + mIt.amount + ' ' + mIt.unit + ' · Nachkaufgrenze ' + mIt.min : '',

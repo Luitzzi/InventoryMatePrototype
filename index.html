@@ -49,6 +49,7 @@ body{margin:0}
 .btn.ico{width:44px;height:44px;padding:0}.btn.blk{width:100%}.btn.dash{border-style:dashed;box-shadow:none}
 .btn.fgreen{background:#F6FFED;border-color:transparent;color:#237804}.btn.fgreen:hover{background:#D9F7BE}.btn.fblue{background:#E6F4FF;border-color:transparent;color:#0958D9}.btn.fblue:hover{background:#BAE0FF}
 .btn.ogreen{border-color:#95DE64;color:#237804}.btn.oorange{border-color:#FFC069;color:#AD4E00}.btn.odanger{border-color:#FFA39E;color:#CF1322}
+.lpf{display:flex;align-items:center;gap:8px;text-align:left;cursor:pointer}.lpf:hover{border-color:#4096FF}.lprow{display:flex;align-items:stretch;border-top:1px solid #F0F0F0}.lprow.on{background:#E6F4FF}.lpsel{flex:1;min-width:0;min-height:52px;display:flex;align-items:center;gap:12px;padding:6px 12px 6px 16px;border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer}.lpin{width:52px;flex:none;display:flex;align-items:center;justify-content:center;gap:2px;border:0;border-left:1px solid #F0F0F0;background:none;font:inherit;font-size:12px;color:rgba(0,0,0,.65);cursor:pointer}.lpsel:hover,.lpin:hover{background:rgba(0,0,0,.04)}
 .inp{width:100%;height:40px;padding:0 11px;border:1px solid #D9D9D9;border-radius:6px;background:#fff;font:inherit;font-size:16px;color:rgba(0,0,0,.88);outline:none;appearance:none;-webkit-appearance:none;transition:all .2s}
 .inp:hover{border-color:#4096FF}.inp:focus{border-color:#1677FF;box-shadow:0 0 0 2px rgba(5,145,255,.1)}.inp.err{border-color:#FF4D4F}.inp::placeholder{color:rgba(0,0,0,.25)}
 .lbl{display:flex;flex-direction:column;gap:4px;min-width:0}
@@ -512,9 +513,9 @@ button:focus-visible,select:focus-visible{outline:2px solid #91CAFF;outline-offs
 
 <template data-k="if" data-value="{{ isItemMode }}">
 <div style="display:flex;flex-direction:column;gap:16px">
-<label class="lbl"><span>Ort</span>
-<span style="position:relative;display:block"><select class="inp" style="padding-right:32px" value="{{ cLoc }}" onChange="{{ setCLoc }}"><option value="">Ort wählen …</option><template data-k="for" data-list="{{ locOpts }}" data-as="o"><option value="{{ o.value }}">{{ o.label }}</option></template></select><svg class="ic" style="position:absolute;right:12px;top:12px;pointer-events:none;color:rgba(0,0,0,.45)" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></span>
-</label>
+<div class="lbl"><span>Ort</span>
+<button class="inp lpf" type="button" aria-haspopup="dialog" aria-label="{{ cLocAria }}" onClick="{{ openLocPick }}"><svg class="ic" style="width:18px;height:18px;flex:none;color:#1677FF" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg><span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:{{ cLocColor }}">{{ cLocText }}</span><svg class="ic" style="color:rgba(0,0,0,.45)" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></button>
+</div>
 <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
 <label class="lbl"><span>Tags</span><input class="inp" placeholder="Tech, Buch" value="{{ cTags }}" onChange="{{ setCTags }}"></label>
 <label class="lbl"><span>Preis (€)</span><input class="inp" placeholder="0,00" value="{{ cPrice }}" onChange="{{ setCPrice }}"></label>
@@ -608,6 +609,44 @@ button:focus-visible,select:focus-visible{outline:2px solid #91CAFF;outline-offs
 <span style="min-width:0">{{ toastText }}</span>
 <template data-k="if" data-value="{{ toastUndo }}"><button onClick="{{ undo }}" style="flex:none;height:32px;padding:0 0 0 4px;border:0;background:none;font:inherit;font-weight:600;color:#0958D9;cursor:pointer">Rückgängig</button></template>
 </div>
+</div>
+</template>
+
+<template data-k="if" data-value="{{ lpOpen }}">
+<div style="position:absolute;inset:0;z-index:40">
+<button aria-label="Ortsauswahl schließen" onClick="{{ closeLocPick }}" style="position:absolute;inset:0;width:100%;height:100%;border:0;background:rgba(0,0,0,.45);cursor:pointer"></button>
+<section role="dialog" aria-modal="true" aria-label="Ort wählen" style="position:absolute;left:0;right:0;bottom:0;height:85%;display:flex;flex-direction:column;background:#fff;border-radius:8px 8px 0 0;box-shadow:0 -6px 16px 0 rgba(0,0,0,.08)">
+<div style="display:flex;align-items:center;padding:6px 8px 6px 24px;border-bottom:1px solid #F0F0F0"><h2 style="flex:1;margin:0;font-size:16px;line-height:24px;font-weight:600">Ort wählen</h2><button class="btn txt ico" aria-label="Schließen" onClick="{{ closeLocPick }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div>
+<div style="padding:12px 16px 8px">
+<label style="position:relative;display:block">
+<span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Ort suchen</span>
+<svg class="ic" style="position:absolute;left:12px;top:12px;color:rgba(0,0,0,.45)" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
+<input class="inp" style="padding-left:36px" type="search" placeholder="Ort suchen" value="{{ lpQ }}" onChange="{{ setLpQ }}">
+</label>
+</div>
+<template data-k="if" data-value="{{ lpBrowse }}">
+<nav aria-label="Ortspfad" style="display:flex;flex-wrap:wrap;align-items:center;gap:2px;padding:0 12px 8px">
+<template data-k="for" data-list="{{ lpCrumbs }}" data-as="b">
+<template data-k="if" data-value="{{ b.sep }}"><svg class="ic" style="width:12px;height:12px;color:rgba(0,0,0,.45)" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></template>
+<template data-k="if" data-value="{{ b.link }}"><button class="crumb" onClick="{{ b.go }}">{{ b.name }}</button></template>
+<template data-k="if" data-value="{{ b.current }}"><span aria-current="location" style="padding:0 4px;font-weight:600">{{ b.name }}</span></template>
+</template>
+</nav>
+</template>
+<template data-k="if" data-value="{{ lpSearching }}"><div style="padding:0 16px 8px;font-size:12px;line-height:20px;color:rgba(0,0,0,.65)">{{ lpResultLabel }}</div></template>
+<div style="flex:1;min-height:0;overflow-y:auto;border-bottom:1px solid #F0F0F0">
+<template data-k="for" data-list="{{ lpList }}" data-as="f">
+<div class="{{ f.rowCls }}">
+<button class="lpsel" onClick="{{ f.pick }}" aria-label="{{ f.pickLabel }}" aria-pressed="{{ f.selected }}"><svg class="ic" style="width:18px;height:18px;flex:none;color:#1677FF" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg><span style="flex:1;min-width:0;display:flex;flex-direction:column"><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ f.name }}</span><template data-k="if" data-value="{{ f.hasSub }}"><span style="font-size:12px;line-height:18px;color:rgba(0,0,0,.65);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ f.sub }}</span></template></span><template data-k="if" data-value="{{ f.selected }}"><svg class="ic" style="flex:none;color:#1677FF" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"></path></svg></template></button>
+<template data-k="if" data-value="{{ f.hasKids }}"><button class="lpin" onClick="{{ f.open }}" aria-label="{{ f.openLabel }}">{{ f.kidsCount }}<svg class="ic" style="color:rgba(0,0,0,.45)" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></button></template>
+</div>
+</template>
+<template data-k="if" data-value="{{ lpEmpty }}"><div style="padding:12px 16px;border-top:1px solid #F0F0F0;color:rgba(0,0,0,.65)">{{ lpEmptyText }}</div></template>
+</div>
+<template data-k="if" data-value="{{ lpHere }}">
+<div style="padding:12px 16px calc(12px + env(safe-area-inset-bottom))"><button class="btn pri blk" onClick="{{ lpPickHere }}">{{ lpHereLabel }}</button></div>
+</template>
+</section>
 </div>
 </template>
 
@@ -985,14 +1024,14 @@ class Component extends DCLogic {
       view: 'cards', itemMode: 'all', itemLoc: null, crumbMenu: false,
       treeOpen: { berlin: true, keller: true, kschrank: true }, treeQ: '', selLoc: 'kschrank',
       scanLoc: 'kschrank', scanOpen: {}, shopQty: {}, detailId: 'laptop', detailFrom: 'items',
-      c: blankC('item'), nameErr: false, toast: null, legend: false, modal: null,
+      c: blankC('item'), nameErr: false, toast: null, legend: false, locPick: null, modal: null,
       camState: 'idle', camError: '', scanSheet: false, qrSheet: false, qrSel: {}, qrModal: null, oCrumbMenu: false
     };
   }
   componentWillUnmount() { clearTimeout(this._t); }
   cur() { return this.state.screen || (this.props && this.props.startScreen) || 'home'; }
   nav(to, extra) {
-    this.setState(Object.assign({ screen: to, prev: this.cur(), modal: null, legend: false }, extra || {}));
+    this.setState(Object.assign({ screen: to, prev: this.cur(), modal: null, legend: false, locPick: null }, extra || {}));
     if (this._main) this._main.scrollTop = 0;
   }
   toastMsg(text, undo) {
@@ -1400,6 +1439,30 @@ class Component extends DCLogic {
       rows: dRows
     };
 
+    /* Ortsauswahl (Gegenstand) */
+    const lp = screen === 'create' ? s.locPick : null;
+    const lpAt = lp && byId[lp.at] ? lp.at : '';
+    const lpq = lp ? lp.q.trim().toLowerCase() : '';
+    const pickLoc = id => { this.setState({ locPick: null, c: Object.assign({}, this.state.c, { loc: id }) }); };
+    const lpRaw = lp ? (lpq ? locs.filter(l => l.name.toLowerCase().indexOf(lpq) >= 0) : kids(lpAt || null)) : [];
+    const lpList = lpRaw.map(l => {
+      const k = kids(l.id).length;
+      return {
+        name: l.name, sub: l.parent ? pathOf(l.parent).split(' / ').join(' › ') : '', hasSub: !!lpq && !!l.parent,
+        selected: c.loc === l.id, rowCls: c.loc === l.id ? 'lprow on' : 'lprow',
+        pick: () => pickLoc(l.id), pickLabel: l.name + ' als Ort wählen',
+        hasKids: k > 0, kidsCount: String(k), open: () => this.setState({ locPick: { at: l.id, q: '' } }),
+        openLabel: 'Unterorte von ' + l.name + ' anzeigen, ' + k + (k === 1 ? ' Unterort' : ' Unterorte')
+      };
+    });
+    const lpChain = [];
+    let lpc = byId[lpAt];
+    while (lpc) { lpChain.unshift(lpc); lpc = byId[lpc.parent]; }
+    const lpCrumbs = [{ id: '', name: 'Orte' }].concat(lpChain).map((l, i, arr) => ({
+      sep: i > 0, current: i === arr.length - 1, link: i < arr.length - 1, name: l.name,
+      go: () => this.setState({ locPick: { at: l.id || '', q: '' } })
+    }));
+
     /* Modals */
     const m = s.modal;
     const mIt = m ? this.find(m.id) : null;
@@ -1517,6 +1580,15 @@ class Component extends DCLogic {
       nameErr: !!s.nameErr, nameCls: s.nameErr ? 'inp err' : 'inp',
       namePh: c.mode === 'loc' ? 'z. B. Kellerschrank' : 'z. B. Laptop Framework',
       cName: c.name, setCName: setField('name'), cLoc: c.loc, setCLoc: setField('loc'),
+      cLocText: c.loc && byId[c.loc] ? pathOf(c.loc).split(' / ').join(' › ') : 'Ort wählen …',
+      cLocColor: c.loc && byId[c.loc] ? 'rgba(0,0,0,.88)' : 'rgba(0,0,0,.25)',
+      cLocAria: 'Ort: ' + (c.loc && byId[c.loc] ? pathOf(c.loc) : 'nicht gewählt') + '. Ort wählen',
+      openLocPick: () => this.setState({ locPick: { at: c.loc && byId[c.loc] ? (byId[c.loc].parent || '') : '', q: '' } }),
+      closeLocPick: () => this.setState({ locPick: null }),
+      lpOpen: !!lp, lpQ: lp ? lp.q : '', setLpQ: e => this.setState({ locPick: Object.assign({}, this.state.locPick, { q: e.target.value }) }),
+      lpBrowse: !lpq, lpSearching: !!lpq, lpResultLabel: lpList.length + (lpList.length === 1 ? ' Ort gefunden' : ' Orte gefunden'),
+      lpCrumbs: lpCrumbs, lpList: lpList, lpEmpty: !!lp && lpList.length === 0, lpEmptyText: lpq ? 'Kein Ort gefunden.' : 'Keine Unterorte.',
+      lpHere: !!lp && !lpq && !!lpAt, lpHereLabel: lpAt ? '„' + byId[lpAt].name + '“ wählen' : '', lpPickHere: () => pickLoc(lpAt),
       cTags: c.tags, setCTags: setField('tags'), cPrice: c.price, setCPrice: setField('price'),
       cHasImg: !!c.hasImg, cImg: c.img || '', cImgSet: !!c.img, addImg: () => { this.setC({ hasImg: true }); this.toastMsg('Bild hinzugefügt (Platzhalter)', false); }, removeImg: () => this.setC({ hasImg: false, img: '' }),
       cCons: !!c.cons, toggleCons: toggleField('cons'), cAmount: c.amount, setCAmount: setField('amount'), cMin: c.min, setCMin: setField('min'), cRestock: c.restock, setCRestock: setField('restock'),

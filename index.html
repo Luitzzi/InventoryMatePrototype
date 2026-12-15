@@ -8,11 +8,14 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="InventoryMate">
 <meta name="robots" content="noindex">
-<title>InventoryMate – PoC Lebensmittel</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>InventoryMate – Pilot</title>
 <meta name="claude:search" content="Mobiler Klick-Prototyp einer Haushalts-Inventar-App mit Lebensmittel-Verwaltung. Man sieht bald ablaufende Lebensmittel, filtert die Liste nach Kategorie und EAN, bucht per Tipp als verbraucht oder weggeworfen aus und verwaltet Tags und Kategorien. Gegenstände und Orte liegen auf einer Inventar-Seite. Ant-Design-Oberfläche im Handyformat mit Tab-Leiste.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231677FF' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 11L12 3l9.5 8'/%3E%3Cpath d='M5 9.5V21h14V9.5'/%3E%3C/svg%3E">
 <!-- Ant Design 6.7.4, @ant-design/icons 6.3.4, React 18.3.1, dayjs 1.11.23, @zxing/library 0.21.3 (alle MIT) sind eingebettet; die Datei funktioniert ohne Internet. -->
 <!-- URL-Parameter: ?screen=home|items|orte|food|scan|einkauf|multi (&mode=out) · ?loc=<Ort-ID> (wie QR-Scan) · ?offline=1 -->
+<!-- Pilot-Version (PWA): Daten bleiben in IndexedDB auf dem Gerät (Datenbank „inventorymate-pilot“), Fotos werden verkleinert, Backup als JSON über das Avatar-Menü oben rechts. Service Worker sw.js für Offline-Betrieb. -->
 <!-- PoC Lebensmittel: Lebensmittel als Bestandsartikel mit MHD, Lebensmittel-Seite mit Verbraucht/Weggeworfen, Mehrfach-Scan (Einbuchen/Verbrauch) mit Open Food Facts. Gegenstände und Orte auf einer Inventar-Seite. -->
 <style>/* stylelint-disable */
 html,
@@ -268,6 +271,8 @@ html, body { height: 100%; margin: 0; background: #F5F5F5; font-family: -apple-s
 #print-root { display: none; }
 
 /* Rahmen */
+#app .avatar-btn { border: 0; padding: 0; background: none; cursor: pointer; border-radius: 50%; flex: none; display: inline-flex; }
+#app .avatar-btn:focus-visible { outline: 2px solid #1677FF; outline-offset: 2px; }
 #app .app-header { flex: none; height: calc(56px + env(safe-area-inset-top)); padding: env(safe-area-inset-top) 12px 0 12px; display: flex; align-items: center; gap: 8px; background: #fff; }
 #app .app-title { flex: 1; min-width: 0; margin: 0; font-size: 18px; line-height: 26px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #app .brand { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 4px; border: 0; background: none; font: inherit; font-size: 18px; color: rgba(0,0,0,.88); cursor: pointer; text-align: left; }
@@ -379,6 +384,19 @@ html, body { height: 100%; margin: 0; background: #F5F5F5; font-family: -apple-s
 /* Einkaufszettel */
 #app .shop-row { display: flex; align-items: center; gap: 8px; padding: 6px 12px 6px 16px; border-top: 1px solid #F0F0F0; }
 #app .shop-row:first-child { border-top: 0; }
+#app .fold-card .ant-card-head { padding: 0; min-height: 0; }
+#app .fh-line { display: flex; align-items: center; gap: 8px; font-size: 15px; line-height: 24px; }
+#app .fh-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; margin: 0 3px; }
+#app .fold-head { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 48px; padding: 0 12px; border: 0; background: none; font: inherit; font-weight: 600; color: rgba(0,0,0,.88); cursor: pointer; text-align: left; }
+#app .fold-head .fold-chev { color: rgba(0,0,0,.45); font-size: 12px; transition: transform .2s; flex: none; }
+#app .fold-head[aria-expanded="false"] .fold-chev { transform: rotate(-90deg); }
+#app .fold-head .fold-title { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; }
+#app .fold-card.is-closed .ant-card-head { border-bottom: 0; }
+#app .sec-head { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 48px; padding: 0 4px; border: 0; background: none; font: inherit; color: rgba(0,0,0,.88); cursor: pointer; text-align: left; }
+#app .sec-head .fold-chev { color: rgba(0,0,0,.45); font-size: 14px; transition: transform .2s; }
+#app .sec-head[aria-expanded="false"] .fold-chev { transform: rotate(-90deg); }
+#app .sec-head .sec-title { flex: 1; font-size: 18px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+#app .sec-body { display: flex; flex-direction: column; gap: 8px; padding-left: 8px; border-left: 2px solid #F0F0F0; margin-left: 10px; }
 #app .shop-check { flex: 1; min-width: 0; min-height: 56px; align-items: center; }
 #app .shop-text { display: flex; flex-direction: column; min-width: 0; }
 #app .shop-name { font-weight: 600; overflow-wrap: anywhere; }
@@ -405,11 +423,33 @@ html, body { height: 100%; margin: 0; background: #F5F5F5; font-family: -apple-s
 #app .img-add:hover { border-color: #1677FF; color: #1677FF; }
 
 /* PoC Lebensmittel */
+#app .inv-icon { display: inline-flex; align-items: center; gap: 3px; height: 24px; font-size: 18px !important; line-height: 1; }
+#app .inv-icon .inv-sep { font-size: 14px; opacity: .45; }
 #app .tag-row { display: flex; align-items: center; gap: 8px; min-height: 64px; padding: 8px 12px 8px 16px; border-top: 1px solid #F0F0F0; }
 #app .tag-row:first-child { border-top: 0; }
 #app .food-row.is-empty .irow-name { color: rgba(0,0,0,.5); }
 #app .inv-seg .ant-segmented-item-label { min-height: 44px; display: flex; align-items: center; justify-content: center; }
 #app .cat-seg5 .ant-segmented-item-label { font-size: 13px; letter-spacing: -0.3px; }
+#app .type-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+#app .type-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 92px; padding: 10px 4px; border: 1px solid #D9D9D9; border-radius: 8px; background: #fff; font: inherit; color: rgba(0,0,0,.88); cursor: pointer; text-align: center; }
+#app .type-btn .ti { font-size: 24px; line-height: 1; color: rgba(0,0,0,.45); display: inline-flex; margin-bottom: 4px; }
+#app .type-btn .tl { font-weight: 600; font-size: 15px; line-height: 20px; }
+#app .type-btn .th { font-size: 12px; line-height: 16px; color: rgba(0,0,0,.55); }
+#app .type-btn:hover { border-color: #1677FF; }
+#app .type-btn[aria-pressed="true"] { border-color: #1677FF; background: #E6F4FF; box-shadow: inset 0 0 0 1px #1677FF; }
+#app .type-btn[aria-pressed="true"] .ti, #app .type-btn[aria-pressed="true"] .tl { color: #0958D9; }
+#app .type-grid.is-err .type-btn { border-color: #FF4D4F; }
+#app .stepper { display: flex; gap: 6px; align-items: center; }
+#app .stepper .ant-btn { width: 44px; height: 44px; flex: none; }
+#app .stepper .ant-input-number { flex: 1; min-width: 0; width: auto; }
+#app .stepper .ant-input-number input { text-align: center; height: 42px; font-size: 16px; font-weight: 600; }
+#app .rcpt { min-height: 56px; padding: 4px 4px 4px 8px; border: 1px solid #D9D9D9; border-radius: 8px; }
+#app .rcpt .ant-btn { width: 44px; height: 44px; flex: none; }
+#app .rcpt-thumb { width: 44px; height: 44px; object-fit: cover; border-radius: 4px; flex: none; }
+#app .hero-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+#app .hero-grid .ant-btn { padding-inline: 6px; font-size: 15px; gap: 6px; }
+#app .hero-hint { font-size: 13px; line-height: 18px; color: rgba(0,0,0,.55); margin-top: 6px; }
+#app .ean-hero { margin: 0 0 16px; padding: 12px; border-radius: 8px; background: #F6FFED; border: 1px solid #D9F7BE; }
 #app .food-row { display: flex; align-items: center; gap: 8px; padding: 8px 12px 8px 16px; border-top: 1px solid #F0F0F0; }
 #app .food-row:first-child { border-top: 0; }
 #app .food-main { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; min-height: 44px; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; padding: 0; }
@@ -1178,13 +1218,14 @@ html body {
     { id: 'okeller', name: 'Keller', parent: 'ostsee' },
     { id: 'schuppen', name: 'Schuppen', parent: 'ostsee' }
   ];
-  /* cat: wert = Wertgegenstand, vorrat = Verbrauchsgegenstand, food = Lebensmittel (PoC), normal = sonstiger Gegenstand
+  /* cat: lang = langlebiger Gegenstand (Anzahl konstant, Wert, Beleg, Garantie, Ausleihe), vorrat = Verbrauchsgegenstand, food = Lebensmittel (eigene Übersicht)
+     „Wertsache“ und „Sonstiges“ sind keine Typen mehr, sondern Tags
      food: pack = Packungsgröße, mhd = Mindesthaltbarkeit (früheste Packung), mhdEst = MHD geschätzt, shelf = typische Haltbarkeit in Tagen, rate = Tage je verbrauchter Einheit (Prognose) */
   var ITEMS0 = [
-    { id: 'laptop', cat: 'wert', name: 'Laptop Framework', loc: 'schreibtisch', tags: ['Tech'], price: 1000, warranty: T + 44 * DAY },
-    { id: 'babel', cat: 'normal', name: 'Babel – An Arcane History', sub: 'R. F. Kuang', loc: 'regal', tags: ['Buch'], price: 24.9, borrowed: { from: 'Stadtbücherei', due: T + 3 * DAY } },
-    { id: 'poppy', cat: 'normal', name: 'The Poppy War', sub: 'R. F. Kuang', loc: 'regal', tags: ['Buch'], price: 16, lent: { to: 'Fred Müller', due: T + 18 * DAY } },
-    { id: 'akku', cat: 'wert', name: 'Akkuschrauber', loc: 'wschrank', tags: ['Werkzeug'], price: 89 },
+    { id: 'laptop', cat: 'lang', name: 'Laptop Framework', loc: 'schreibtisch', tags: ['Tech', 'Wertsache'], price: 1000, amount: 1, buyDate: T - 321 * DAY, warranty: T + 44 * DAY },
+    { id: 'babel', cat: 'lang', amount: 1, name: 'Babel – An Arcane History', sub: 'R. F. Kuang', loc: 'regal', tags: ['Buch'], price: 24.9, borrowed: { from: 'Stadtbücherei', due: T + 3 * DAY } },
+    { id: 'poppy', cat: 'lang', amount: 1, name: 'The Poppy War', sub: 'R. F. Kuang', loc: 'regal', tags: ['Buch'], price: 16, lent: { to: 'Fred Müller', due: T + 18 * DAY } },
+    { id: 'akku', cat: 'lang', name: 'Akkuschrauber', loc: 'wschrank', tags: ['Werkzeug', 'Wertsache'], price: 89, amount: 1, buyDate: T - 400 * DAY },
     { id: 'shampoo', cat: 'vorrat', name: 'Shampoo', loc: 'badbox', tags: ['Bad'], price: 3.45, amount: 3, min: 1, unit: 'Stk.', restock: 2, ean: '4012345000011' },
     { id: 'duschgel', cat: 'vorrat', name: 'Duschgel', loc: 'badbox', tags: ['Bad'], price: 2.25, amount: 2, min: 1, unit: 'Stk.', restock: 2, ean: '4012345000028' },
     { id: 'sgross', cat: 'vorrat', name: 'Schrauben groß', loc: 'kschrank', tags: ['Werkzeug'], price: 4.99, amount: 3, min: 1, unit: 'Pck.', restock: 2 },
@@ -1202,19 +1243,17 @@ html body {
     { id: 'bananen', cat: 'food', fcat: 'Obst', name: 'Bananen', loc: 'kueche', tags: ['Lebensmittel'], price: 0.3, amount: 5, min: 2, unit: 'Stk.', restock: 6, mhd: T + 4 * DAY, mhdEst: true, shelf: 6, rate: 1 },
     { id: 'aepfel', cat: 'food', fcat: 'Obst', name: 'Äpfel', loc: 'kueche', tags: ['Lebensmittel'], price: 0.4, amount: 4, min: 2, unit: 'Stk.', restock: 6, mhd: T + 14 * DAY, mhdEst: true, shelf: 21, rate: 2 },
     { id: 'brot', cat: 'food', fcat: 'Backwaren', name: 'Vollkornbrot', loc: 'kueche', tags: ['Lebensmittel'], price: 2.99, amount: 1, min: 1, unit: 'Stk.', restock: 1, mhd: T + 6 * DAY, mhdEst: true, shelf: 7, rate: 4 },
-    { id: 'lampe', cat: 'normal', name: 'Taschenlampe', loc: 'okeller', tags: ['Haushalt'], price: 19.99 },
+    { id: 'lampe', cat: 'lang', name: 'Taschenlampe', loc: 'okeller', tags: ['Haushalt'], price: 19.99, amount: 2 },
     { id: 'kohle', cat: 'vorrat', name: 'Grillkohle', loc: 'schuppen', tags: ['Garten'], price: 6.49, amount: 2, min: 1, unit: 'Sack', restock: 2 }
   ].map(function (it) { return Object.assign({ img: IMG[it.id] || '' }, it); });
 
   var CATS = [
     { value: 'all', label: 'Alle' },
-    { value: 'wert', label: 'Wertsachen' },
-    { value: 'vorrat', label: 'Vorräte' },
-    { value: 'food', label: 'Essen' },
-    { value: 'normal', label: 'Sonstige' }
+    { value: 'lang', label: 'Langlebig' },
+    { value: 'vorrat', label: 'Vorrat' }
   ];
-  var CAT_NAME = { wert: 'Wertgegenstand', vorrat: 'Verbrauchsgegenstand', food: 'Lebensmittel', normal: 'Sonstiger Gegenstand' };
-  var CAT_SHORT = { wert: 'Wertsache', vorrat: 'Vorrat', food: 'Lebensmittel', normal: 'Sonstiges' };
+  var CAT_NAME = { lang: 'Langlebiger Gegenstand', wert: 'Wertgegenstand', vorrat: 'Verbrauchsgegenstand', food: 'Lebensmittel', normal: 'Sonstiger Gegenstand' };
+  var CAT_SHORT = { lang: 'Langlebig', wert: 'Wertsache', vorrat: 'Vorrat', food: 'Lebensmittel', normal: 'Sonstiges' };
   var UNITS = ['Stk.', 'Pck.', 'Fl.', 'Becher', 'Glas', 'Dose', 'Bund', 'Sack', 'Rolle', 'kg', 'l'];
   var PROP_COLOR = { war: '#0958D9', lent: '#AD4E00', back: '#531DAB' };
   var PROPS = {
@@ -1229,6 +1268,8 @@ html body {
      ===================================================================== */
   function eur(n) { return Number(n).toLocaleString('de-DE', { style: 'currency', currency: 'EUR' }); }
   function fmtDate(ms) { return new Date(ms).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' }); }
+  function notFood(it) { return it.cat !== 'food'; }
+  function qtyOf(it) { return stocked(it) ? it.amount : (it.amount || 1); }
   function stocked(it) { return it.cat === 'vorrat' || it.cat === 'food'; }
   function low(it) { return stocked(it) && it.min != null && it.amount <= it.min; }
   function countLabel(n) { return n + (n === 1 ? ' Gegenstand' : ' Gegenstände'); }
@@ -1491,7 +1532,7 @@ html body {
     var counts = { all: all.length };
     PROP_KEYS.forEach(function (k) { counts[k] = all.filter(function (t) { return t.type === k; }).length; });
     var list = all.filter(function (t) { return S.wFilter === 'all' || t.type === S.wFilter; }).sort(function (a, b) { return a.due - b.due; });
-    var total = items.reduce(function (sum, it) { return sum + (it.price || 0) * (stocked(it) ? it.amount : 1); }, 0);
+    var total = items.reduce(function (sum, it) { return sum + (it.price || 0) * qtyOf(it); }, 0);
     var shopN = items.filter(low).length;
 
     function statCard(label, value, onClick, aria) {
@@ -1508,21 +1549,14 @@ html body {
       h(PageTitle, { title: 'Übersicht' }),
       h(A.Card, { size: 'small', styles: { body: { padding: '12px 16px' } } },
         h('div', { className: 'stat-label' }, 'Gesamtwert des Inventars'),
-        h('div', { className: 'stat-value', style: { fontSize: 30, lineHeight: '38px', color: '#237804' } }, eur(total)),
-        h(Text, { type: 'secondary', style: { fontSize: 14 } }, 'Summe aller Preise, Vorräte mit Bestand multipliziert.')),
+        h('div', { className: 'stat-value', style: { fontSize: 30, lineHeight: '38px', color: '#237804' } }, eur(total))),
       h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 } },
-        statCard('Gegenstände', items.length, function () { S.goTab('items'); }, 'Gegenstände: ' + items.length + '. Öffnen'),
+        statCard('Gegenstände', items.filter(notFood).length, function () { S.goTab('items'); }, 'Gegenstände: ' + items.filter(notFood).length + '. Öffnen'),
         statCard('Orte', L.all.length, function () { S.goTab('orte'); }, 'Orte: ' + L.all.length + '. Öffnen')),
-      shopN ? h(A.Alert, {
-        type: 'warning', showIcon: true, icon: h(I.ShoppingCartOutlined),
-        title: shopN + (shopN === 1 ? ' Artikel' : ' Artikel') + ' nachkaufen',
-        message: shopN + (shopN === 1 ? ' Artikel' : ' Artikel') + ' nachkaufen',
-        action: h(A.Button, { size: 'small', type: 'link', onClick: function () { S.goTab('einkauf'); }, style: { height: 40 } }, 'Zum Einkaufszettel')
-      }) : null,
-      h(FoodHomeAlert),
       h(Flex, { align: 'center', gap: 8, style: { marginTop: 8 } },
         h(Title, { level: 4, style: { margin: 0 } }, 'Demnächst fällig'),
         h(A.Tag, { style: { marginInlineEnd: 0 } }, all.length)),
+      h(FoodHomeCard),
       h(A.Segmented, {
         block: true, value: S.wFilter, onChange: S.setWFilter, 'aria-label': 'Fristen filtern', className: 'cat-seg',
         options: W_FILTERS.map(function (o) {
@@ -1572,7 +1606,7 @@ html body {
     },
       h('div', { className: 'card-title' }, it.name),
       h(Flex, { justify: 'space-between', align: 'center', gap: 4, style: { marginTop: 4 } },
-        stocked(it) ? StockTag(it) : h(A.Tag, { style: { marginInlineEnd: 0 } }, it.tags[0] || 'Ohne Tag'),
+        stocked(it) ? StockTag(it) : h(A.Tag, { style: { marginInlineEnd: 0 } }, it.amount > 1 ? it.amount + ' Stück' : it.tags[0] || 'Ohne Tag'),
         it.price ? h(Text, { style: { fontSize: 12, fontWeight: 600, color: '#237804' } }, eur(it.price)) : null),
       it.cat === 'food' && mhdInfo(it) ? h('div', { style: { marginTop: 6 } }, MhdTag(it)) : null
     );
@@ -1601,8 +1635,11 @@ html body {
   }
 
   function FilterPanel(props) {
-    var f = props.f, set = props.set, S = useStore();
-    function patch(p) { set(Object.assign({}, f, p)); }
+    var S = useStore();
+    var _d = useState(props.f), f = _d[0], setDraft = _d[1];
+    useEffect(function () { setDraft(props.f); }, [props.f]);
+    function patch(p) { setDraft(Object.assign({}, f, p)); }
+    var dirty = JSON.stringify(f) !== JSON.stringify(props.f), any = JSON.stringify(f) !== JSON.stringify(EMPTY_FILTER) || props.count > 0;
     var tagOpts = S.allTags.map(function (t) {
       var n = S.items.filter(function (it) { return it.tags.indexOf(t) >= 0; }).length;
       return { value: t, label: t, count: n };
@@ -1614,7 +1651,7 @@ html body {
           optionRender: function (o) { return h(Flex, { justify: 'space-between' }, h('span', null, o.data.label), h(Text, { type: 'secondary' }, o.data.count)); },
           onChange: function (v) { patch({ tags: v }); }
         })),
-      h(A.Form.Item, { label: 'Ort', extra: 'Unterorte werden mit angezeigt.', style: { marginBottom: 12 } },
+      h(A.Form.Item, { label: 'Ort', style: { marginBottom: 12 } },
         h(A.TreeSelect, {
           allowClear: true, showSearch: true, treeNodeFilterProp: 'title', treeDefaultExpandAll: true, placeholder: 'Alle Orte',
           value: f.loc || undefined, treeData: S.locTree, style: { width: '100%' },
@@ -1625,7 +1662,7 @@ html body {
           h(A.InputNumber, { min: 0, placeholder: 'von', suffix: '€', value: f.min, style: { flex: 1 }, decimalSeparator: ',', inputMode: 'decimal', onChange: function (v) { patch({ min: v == null ? null : v }); } }),
           h(Text, { type: 'secondary' }, '–'),
           h(A.InputNumber, { min: 0, placeholder: 'bis', suffix: '€', value: f.max, style: { flex: 1 }, decimalSeparator: ',', inputMode: 'decimal', onChange: function (v) { patch({ max: v == null ? null : v }); } }))),
-      h(A.Form.Item, { label: 'Eigenschaften', extra: 'Zeigt Gegenstände mit mindestens einer gewählten Eigenschaft.', style: { marginBottom: 12 } },
+      h(A.Form.Item, { label: 'Eigenschaften', style: { marginBottom: 12 } },
         h(A.Checkbox.Group, {
           className: 'prop-group', value: f.props, onChange: function (v) { patch({ props: v }); },
           options: PROP_KEYS.map(function (k) {
@@ -1638,7 +1675,9 @@ html body {
           h('span', null, h(I.HeartOutlined, { style: { marginRight: 8, color: '#CF1322' } }), 'Nur Favoriten'),
           h(A.Switch, { checked: f.favOnly, onChange: function (v) { patch({ favOnly: v }); }, id: 'favonly' }))),
       h(A.Form.Item, { style: { marginBottom: 8 } },
-        h(A.Button, { block: true, icon: h(I.UndoOutlined), disabled: !props.count, onClick: function () { set(EMPTY_FILTER); } }, 'Filter zurücksetzen'))
+        h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 } },
+          h(A.Button, { size: 'large', icon: h(I.UndoOutlined), disabled: !any, onClick: function () { setDraft(EMPTY_FILTER); props.set(EMPTY_FILTER); } }, 'Zurücksetzen'),
+          h(A.Button, { size: 'large', type: 'primary', icon: h(I.CheckOutlined), onClick: function () { props.set(f); props.close(); } }, 'Anwenden')))
     );
   }
 
@@ -1676,11 +1715,11 @@ html body {
     function setF(nf) { patch({ f: nf }); }
     var _l = useState(false), legend = _l[0], setLegend = _l[1];
 
-    var list = useMemo(function () { return applyFilter(S.items, { q: q, cat: cat, f: f }, favs, L).sort(byName); }, [S.items, q, cat, f, favs, L]);
+    var list = useMemo(function () { return applyFilter(S.items.filter(notFood), { q: q, cat: cat, f: f }, favs, L).sort(byName); }, [S.items, q, cat, f, favs, L]);
     var chips = activeChips(f, setF, L);
     var catCounts = useMemo(function () {
       var c = {};
-      CATS.forEach(function (o) { c[o.value] = applyFilter(S.items, { q: q, cat: o.value, f: f }, favs, L).length; });
+      CATS.forEach(function (o) { c[o.value] = applyFilter(S.items.filter(notFood), { q: q, cat: o.value, f: f }, favs, L).length; });
       return c;
     }, [S.items, q, f, favs, L]);
     function resetAll() { patch({ q: '', cat: 'all', f: EMPTY_FILTER }); }
@@ -1693,14 +1732,14 @@ html body {
         items: [{
           key: 'f',
           label: h(Flex, { align: 'center', gap: 8 }, h(I.FilterOutlined), h('span', { style: { fontWeight: 600 } }, 'Filter'), chips.length ? h(A.Badge, { count: chips.length, color: '#1677FF' }) : null),
-          children: h(FilterPanel, { f: f, set: setF, count: chips.length })
+          children: h(FilterPanel, { f: f, set: setF, count: chips.length, close: function () { patch({ open: [] }); } })
         }]
       }),
       chips.length && open.indexOf('f') < 0 ? h(Flex, { wrap: true, gap: 8, align: 'center' },
         chips.map(function (c) { return h(A.Tag, { key: c.key, closable: true, onClose: c.close, color: 'blue', className: 'chip', closeIcon: h(I.CloseOutlined, { 'aria-label': c.label + ' entfernen' }) }, c.label); }),
         h(A.Button, { type: 'link', onClick: function () { setF(EMPTY_FILTER); }, style: { paddingInline: 8 } }, 'Alle entfernen')) : null,
       h(A.Segmented, {
-        block: true, value: cat, onChange: function (v) { patch({ cat: v }); }, 'aria-label': 'Kategorie', className: 'cat-seg cat-seg5',
+        block: true, value: cat, onChange: function (v) { patch({ cat: v }); }, 'aria-label': 'Kategorie', className: 'cat-seg',
         options: CATS.map(function (o) {
           return { value: o.value, title: o.label + ': ' + catCounts[o.value], label: h('span', { className: 'seg-two' }, h('span', null, o.label), h('span', { className: 'seg-count' }, catCounts[o.value])) };
         })
@@ -1733,11 +1772,17 @@ html body {
     if (!it) return h(A.Result, { status: 'warning', title: 'Gegenstand nicht gefunden', extra: h(A.Button, { onClick: S.back }, 'Zurück') });
     var fav = !!S.favs[it.id];
     var rows = [
-      { key: 'cat', label: 'Kategorie', children: CAT_SHORT[it.cat] + (it.fcat ? ' · ' + it.fcat : '') },
+      { key: 'cat', label: 'Typ', children: CAT_SHORT[it.cat] + (it.fcat ? ' · ' + it.fcat : '') },
       { key: 'loc', label: 'Ort', children: !it.loc ? 'Ohne Ort' : h('a', { className: 'loc-link', onClick: function () { S.openLoc(it.loc, { tab: 'orte' }); }, 'aria-label': 'Ort ' + L.pathName(it.loc) + ' öffnen' }, L.pathName(it.loc) || 'Ohne Ort', h(I.RightOutlined, { style: { marginLeft: 6, fontSize: 12 } })) },
       { key: 'tags', label: 'Tags', children: it.tags.length ? h(Flex, { wrap: true, gap: 4 }, it.tags.map(function (t) { return h(A.Tag, { key: t, style: { marginInlineEnd: 0 } }, t); })) : '–' },
-      { key: 'price', label: 'Preis', children: it.price ? eur(it.price) : '–' }
+      { key: 'price', label: it.cat === 'lang' ? 'Wert' : 'Preis', children: it.price ? eur(it.price) + (it.cat === 'lang' && it.amount > 1 ? ' je Stück' : '') : '–' }
     ];
+    if (it.cat === 'lang') {
+      rows.splice(1, 0, { key: 'amt', label: 'Anzahl', children: (it.amount || 1) + ' Stück' });
+      rows.push({ key: 'buy', label: 'Kaufdatum', children: it.buyDate ? fmtDate(it.buyDate) : '–' });
+      rows.push({ key: 'rcpt', label: 'Beleg', children: ReceiptView(it.receipt) });
+      rows.push({ key: 'man', label: 'Anleitung', children: ReceiptView(it.manual, 'Anleitung') });
+    }
     if (stocked(it)) {
       rows.push({ key: 'min', label: 'Nachkaufgrenze', children: it.min != null ? it.min + ' ' + it.unit : 'Nicht festgelegt' });
       if (it.min != null) rows.push({ key: 'restock', label: 'Nachkaufmenge', children: (it.restock || 1) + ' ' + it.unit });
@@ -1990,6 +2035,31 @@ html body {
     if (at >= t0 - DAY) return 'gestern, ' + hm;
     return d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' }) + ', ' + hm;
   }
+  /* Zuklappbare Karte (Gruppe): folds[key] === true heißt zugeklappt */
+  function FoldCard(props) {
+    var S = useStore(), closed = !!S.folds[props.fkey];
+    return h(A.Card, { size: 'small', className: 'fold-card' + (closed ? ' is-closed' : ''), styles: { body: { padding: 0, display: closed ? 'none' : undefined } },
+      title: h('button', { type: 'button', className: 'fold-head', 'aria-expanded': !closed, onClick: function () { S.toggleFold(props.fkey); } },
+        h(I.DownOutlined, { className: 'fold-chev' }),
+        h('span', { className: 'fold-title' }, props.icon || null, h('span', null, props.title)),
+        h(A.Tag, { style: { marginInlineEnd: 0, fontWeight: 400 } }, props.count)) },
+      closed ? null : props.children);
+  }
+  /* Alle Gruppen einer Liste auf- oder zuklappen */
+  function FoldAllBtn(props) {
+    var S = useStore(), keys = props.keys;
+    var allClosed = keys.length > 0 && keys.every(function (k) { return S.folds[k]; });
+    return keys.length > 1 ? h(A.Button, { type: 'link', icon: allClosed ? h(I.ExpandAltOutlined) : h(I.ShrinkOutlined), style: { paddingInline: 4, height: 44 },
+      onClick: function () { S.setFolds(function (o) { var n = Object.assign({}, o); keys.forEach(function (k) { n[k] = !allClosed; }); return n; }); } }, allClosed ? 'Alle aufklappen' : 'Alle zuklappen') : null;
+  }
+  var NO_GROUP = 'Ohne Tag';
+  function groupBy(list, keyOf) {
+    var g = {};
+    list.forEach(function (it) { var k = keyOf(it); (g[k] = g[k] || []).push(it); });
+    var keys = Object.keys(g).sort(function (a, b) { var x = a === NO_CAT || a === NO_GROUP, y = b === NO_CAT || b === NO_GROUP; return x !== y ? (x ? 1 : -1) : a.localeCompare(b, 'de'); });
+    return { g: g, keys: keys };
+  }
+
   function ShopPage() {
     var S = useStore(), L = S.L;
     var _n = useState(Date.now()), now = _n[0], setNow = _n[1];
@@ -1998,26 +2068,52 @@ html body {
     useEffect(function () { setNow(Date.now()); }, [S.shopDone]);
     var shop = S.items.filter(low).sort(byName);
     var done = S.shopDone.filter(function (e) { return now - e.at < DONE_TTL; });
+
+    function row(it) {
+      var def = Math.max(1, it.restock || (it.min - it.amount + 1));
+      var qty = S.shopQty[it.id] || def;
+      function setQ(v) { S.setShopQty(it.id, Math.max(1, v)); }
+      return h('div', { key: it.id, className: 'shop-row' },
+        h(A.Checkbox, { checked: false, onChange: function () { S.checkShop(it.id, qty); }, className: 'shop-check', 'aria-label': it.name + ' abhaken, ' + qty + ' ' + it.unit + ' in den Bestand buchen' },
+          h('span', { className: 'shop-text' },
+            h('span', { className: 'shop-name' }, it.name),
+            h('span', { className: 'shop-sub' }, 'Bestand ' + it.amount + ' ' + it.unit + ' · Min. ' + it.min + ' · ' + L.shortLoc(it.loc)))),
+        h(A.Space.Compact, { className: 'stepper' },
+          h(A.Button, { icon: h(I.MinusOutlined), 'aria-label': 'Anzahl ' + it.name + ' verringern', disabled: qty <= 1, onClick: function () { setQ(qty - 1); } }),
+          h('span', { className: 'stepper-val', 'aria-live': 'polite' }, qty),
+          h(A.Button, { icon: h(I.PlusOutlined), 'aria-label': 'Anzahl ' + it.name + ' erhöhen', onClick: function () { setQ(qty + 1); } })));
+    }
+
+    /* Nach Typ: Vorrat (Unterkategorie = erster Tag) | Lebensmittel (Unterkategorie = Lebensmittel-Kategorie) */
+    var secs = [
+      { key: 'vorrat', title: 'Vorrat', icon: h(I.InboxOutlined, { style: { color: '#1677FF' } }), items: shop.filter(function (it) { return it.cat !== 'food'; }), keyOf: function (it) { return it.tags[0] || NO_GROUP; } },
+      { key: 'food', title: 'Lebensmittel', icon: h(FoodIcon, { style: { color: '#5B8C00' } }), items: shop.filter(function (it) { return it.cat === 'food'; }), keyOf: function (it) { return it.fcat || NO_CAT; } }
+    ].filter(function (sec) { return sec.items.length; });
+
+    function section(sec) {
+      var sk = 'shop:' + sec.key, closed = !!S.folds[sk], gr = groupBy(sec.items, sec.keyOf);
+      var subKeys = gr.keys.map(function (k) { return sk + ':' + k; });
+      return h('div', { key: sec.key },
+        h(Flex, { align: 'center', gap: 4 },
+          h('button', { type: 'button', className: 'sec-head', 'aria-expanded': !closed, onClick: function () { S.toggleFold(sk); } },
+            h(I.DownOutlined, { className: 'fold-chev' }),
+            h('span', { className: 'sec-title' }, sec.icon, sec.title, h(A.Tag, { style: { marginInlineEnd: 0, fontWeight: 400, fontSize: 12 } }, sec.items.length))),
+          closed ? null : h(FoldAllBtn, { keys: subKeys })),
+        closed ? null : h('div', { className: 'sec-body' },
+          gr.keys.map(function (k) { return h(FoldCard, { key: k, fkey: sk + ':' + k, title: k, count: gr.g[k].length }, gr.g[k].map(row)); })));
+    }
+
     return h(Flex, { vertical: true, gap: 12 },
       h(PageTitle, { title: 'Einkaufszettel' }),
       h(Text, { type: 'secondary', style: { fontSize: 14, marginTop: -4 } }, 'Abhaken bucht die angegebene Anzahl in den Bestand. Nicht notierte Einkäufe einfach scannen.'),
       h(A.Button, { size: 'large', block: true, icon: h(I.BarcodeOutlined), onClick: function () { S.openMulti('in'); } }, 'Einkauf scannen (Mehrfach-Scan)'),
-      shop.length ? h(A.Card, { size: 'small', styles: { body: { padding: 0 } } },
-        shop.map(function (it) {
-          var def = Math.max(1, it.restock || (it.min - it.amount + 1));
-          var qty = S.shopQty[it.id] || def;
-          function setQ(v) { S.setShopQty(it.id, Math.max(1, v)); }
-          return h('div', { key: it.id, className: 'shop-row' },
-            h(A.Checkbox, { checked: false, onChange: function () { S.checkShop(it.id, qty); }, className: 'shop-check', 'aria-label': it.name + ' abhaken, ' + qty + ' ' + it.unit + ' in den Bestand buchen' },
-              h('span', { className: 'shop-text' },
-                h('span', { className: 'shop-name' }, it.name),
-                h('span', { className: 'shop-sub' }, 'Bestand ' + it.amount + ' ' + it.unit + ' · Min. ' + it.min + ' · ' + L.shortLoc(it.loc)))),
-            h(A.Space.Compact, { className: 'stepper' },
-              h(A.Button, { icon: h(I.MinusOutlined), 'aria-label': 'Anzahl ' + it.name + ' verringern', disabled: qty <= 1, onClick: function () { setQ(qty - 1); } }),
-              h('span', { className: 'stepper-val', 'aria-live': 'polite' }, qty),
-              h(A.Button, { icon: h(I.PlusOutlined), 'aria-label': 'Anzahl ' + it.name + ' erhöhen', onClick: function () { setQ(qty + 1); } })));
-        }))
-        : h(A.Card, null, h(A.Empty, { image: h(I.CheckCircleOutlined, { style: { fontSize: 48, color: '#52C41A' } }), styles: { image: { height: 56 } }, description: 'Alles vorrätig, der Einkaufszettel ist leer.' })),
+      shop.length ? h(Flex, { align: 'center', justify: 'space-between', gap: 8 },
+        h(Text, { strong: true }, shop.length + ' Artikel'),
+        h(A.Segmented, { value: S.shopGroup, onChange: S.setShopGroup, 'aria-label': 'Darstellung', size: 'large', options: [
+          { value: 'type', label: 'Nach Typ', icon: h(I.ApartmentOutlined) }, { value: 'list', label: 'Liste', icon: h(I.UnorderedListOutlined) }] })) : null,
+      !shop.length ? h(A.Card, null, h(A.Empty, { image: h(I.CheckCircleOutlined, { style: { fontSize: 48, color: '#52C41A' } }), styles: { image: { height: 56 } }, description: 'Alles vorrätig, der Einkaufszettel ist leer.' }))
+        : S.shopGroup === 'list' ? h(A.Card, { size: 'small', styles: { body: { padding: 0 } } }, shop.map(row))
+        : h(Flex, { vertical: true, gap: 8 }, secs.map(section)),
       done.length ? h(A.Collapse, {
         className: 'done-collapse', activeKey: open, onChange: function (k) { setOpen(k); }, expandIconPlacement: 'start', style: { background: '#fff' },
         items: [{
@@ -2044,14 +2140,232 @@ html body {
      ===================================================================== */
   function blankForm(p) {
     return Object.assign({
-      mode: 'item', editId: null, newId: uid('l'), name: '', cat: 'normal', loc: null, tags: [], price: null, img: '',
+      mode: 'item', editId: null, newId: uid('l'), name: '', cat: null, loc: null, tags: [], price: null, img: '',
       amount: 1, restockOn: false, min: 1, restock: 1, unit: 'Stk.', war: false, warDate: null, hasEan: false, ean: '',
-      loan: 'none', loanWho: '', loanDue: null, parent: null, pack: '', mhd: null, shelf: 7, fcat: ''
+      loan: 'none', loanWho: '', loanDue: null, parent: null, pack: '', mhd: null, shelf: 7, fcat: '', buyDate: null, receipt: null, manual: null
     }, p || {});
   }
   function dj(ms) { return ms == null ? null : window.dayjs(ms); }
   function fromDj(d) { return d ? d.startOf('day').valueOf() : null; }
   function beforeToday(d) { return d && d.valueOf() < today0(); }
+
+  /* =====================================================================
+     Pilot: Speicherung auf dem Gerät (IndexedDB), Backup, Bildverkleinerung
+     ===================================================================== */
+  var DB_NAME = 'inventorymate-pilot', DB_VERSION = 1, BACKUP_FORMAT = 1;
+  var PERSIST = { onError: null };
+  function demoData() {
+    return { items: ITEMS0.slice(), locs: LOCS0.slice(), favs: { laptop: true }, shopQty: {}, shopDone: [] };
+  }
+  var BOOT = demoData();
+  var dbPromise = null;
+  function openDb() {
+    if (dbPromise) return dbPromise;
+    dbPromise = new Promise(function (resolve, reject) {
+      if (!window.indexedDB) { reject(new Error('Dieser Browser bietet keinen lokalen Speicher (IndexedDB).')); return; }
+      var req = indexedDB.open(DB_NAME, DB_VERSION);
+      req.onupgradeneeded = function () {
+        var d = req.result;
+        if (!d.objectStoreNames.contains('items')) d.createObjectStore('items', { keyPath: 'id' });
+        if (!d.objectStoreNames.contains('kv')) d.createObjectStore('kv');
+      };
+      req.onsuccess = function () { resolve(req.result); };
+      req.onerror = function () { reject(req.error); };
+    });
+    return dbPromise;
+  }
+  /* Schreibvorgänge strikt nacheinander, damit nichts überholt */
+  var writeQueue = Promise.resolve();
+  function dbWrite(fn) {
+    writeQueue = writeQueue.then(function () {
+      return openDb().then(function (d) {
+        return new Promise(function (resolve, reject) {
+          var t = d.transaction(['items', 'kv'], 'readwrite');
+          fn(t.objectStore('items'), t.objectStore('kv'));
+          t.oncomplete = function () { resolve(); };
+          t.onerror = t.onabort = function () { reject(t.error || new Error('Speichern abgebrochen')); };
+        });
+      });
+    }).catch(function (e) { if (PERSIST.onError) PERSIST.onError(e); });
+    return writeQueue;
+  }
+  function dbLoad() {
+    return openDb().then(function (d) {
+      return new Promise(function (resolve, reject) {
+        var t = d.transaction(['items', 'kv'], 'readonly'), out = { items: [], kv: {} };
+        var ri = t.objectStore('items').getAll();
+        ri.onsuccess = function () { out.items = ri.result || []; };
+        var rc = t.objectStore('kv').openCursor();
+        rc.onsuccess = function () { var c = rc.result; if (c) { out.kv[c.key] = c.value; c.continue(); } };
+        t.oncomplete = function () { resolve(out); };
+        t.onerror = function () { reject(t.error); };
+      });
+    });
+  }
+  function orderItems(list, order) {
+    var pos = {};
+    (order || []).forEach(function (id, i) { pos[id] = i; });
+    return list.slice().sort(function (a, b) { return (pos[a.id] != null ? pos[a.id] : 1e9) - (pos[b.id] != null ? pos[b.id] : 1e9); });
+  }
+  /* Beim Start: gespeicherte Daten laden, beim allerersten Start Beispieldaten anlegen */
+  function bootStore() {
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () { /* */ });
+    return dbLoad().then(function (r) {
+      if (!r.kv.init) { writeAll(BOOT); return; }
+      BOOT = {
+        items: orderItems(r.items, r.kv.order), locs: r.kv.locs || [], favs: r.kv.favs || {},
+        shopQty: r.kv.shopQty || {}, shopDone: r.kv.shopDone || []
+      };
+    });
+  }
+  function writeAll(d) {
+    return dbWrite(function (st, kv) {
+      st.clear();
+      d.items.forEach(function (it) { st.put(it); });
+      kv.put(d.items.map(function (it) { return it.id; }), 'order');
+      kv.put(d.locs, 'locs'); kv.put(d.favs || {}, 'favs'); kv.put(d.shopQty || {}, 'shopQty'); kv.put(d.shopDone || [], 'shopDone');
+      kv.put(true, 'init');
+    });
+  }
+  /* Nur geänderte Gegenstände schreiben (unveränderte behalten dieselbe Objekt-Referenz) */
+  function saveItems(prev, next) {
+    var before = {}, now = {}, put = [], del = [];
+    (prev || []).forEach(function (it) { before[it.id] = it; });
+    next.forEach(function (it) { now[it.id] = true; if (before[it.id] !== it) put.push(it); });
+    (prev || []).forEach(function (it) { if (!now[it.id]) del.push(it.id); });
+    return dbWrite(function (st, kv) {
+      put.forEach(function (it) { st.put(it); });
+      del.forEach(function (id) { st.delete(id); });
+      kv.put(next.map(function (it) { return it.id; }), 'order');
+    });
+  }
+  function saveKV(key, value) { return dbWrite(function (st, kv) { kv.put(value, key); }); }
+  function storeErrText(e) {
+    var quota = e && (e.name === 'QuotaExceededError' || /quota/i.test(String(e.message)));
+    return quota ? 'Speicher voll: Die letzte Änderung wurde nicht gespeichert. Bitte Fotos entfernen oder ein Backup machen.'
+      : 'Speichern auf dem Gerät nicht möglich' + (e && e.message ? ': ' + e.message : '') + '. Änderungen gehen beim Schließen verloren.';
+  }
+  function kvGet(key) {
+    return openDb().then(function (d) {
+      return new Promise(function (resolve) {
+        var r = d.transaction('kv', 'readonly').objectStore('kv').get(key);
+        r.onsuccess = function () { resolve(r.result); };
+        r.onerror = function () { resolve(undefined); };
+      });
+    }).catch(function () { return undefined; });
+  }
+
+  /* Fotos verkleinern: längste Seite max. px, als JPEG; PDFs bleiben unverändert */
+  function readAsUrl(file) {
+    return new Promise(function (resolve) {
+      var fr = new FileReader();
+      fr.onload = function () { resolve(String(fr.result)); };
+      fr.onerror = function () { resolve(''); };
+      fr.readAsDataURL(file);
+    });
+  }
+  function shrinkImage(file, maxSide, quality) {
+    if (!/^image\//.test(file.type) || /svg|gif/.test(file.type)) return readAsUrl(file);
+    return new Promise(function (resolve) {
+      var url = URL.createObjectURL(file), img = new Image();
+      img.onload = function () {
+        var w = img.naturalWidth, hh = img.naturalHeight, k = Math.min(1, maxSide / Math.max(w, hh));
+        var c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(hh * k));
+        var ctx = c.getContext('2d');
+        ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, c.width, c.height);
+        ctx.drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        resolve(c.toDataURL('image/jpeg', quality));
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); readAsUrl(file).then(resolve); };
+      img.src = url;
+    });
+  }
+
+  /* Backup als JSON-Datei */
+  function fmtBytes(n) { return n >= 1048576 ? (n / 1048576).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB'; }
+  function downloadBackup(d) {
+    var stamp = new Date(), iso = stamp.getFullYear() + '-' + String(stamp.getMonth() + 1).padStart(2, '0') + '-' + String(stamp.getDate()).padStart(2, '0');
+    var json = JSON.stringify({ app: 'InventoryMate', format: BACKUP_FORMAT, exportedAt: stamp.toISOString(), data: d });
+    var blob = new Blob([json], { type: 'application/json' }), url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = 'inventorymate-backup-' + iso + '.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 10000);
+    saveKV('lastBackup', stamp.getTime());
+    return blob.size;
+  }
+  function parseBackup(text) {
+    var j = JSON.parse(text), d = j && j.data;
+    if (!j || j.app !== 'InventoryMate' || !d || !Array.isArray(d.items) || !Array.isArray(d.locs)) throw new Error('Keine InventoryMate-Sicherung.');
+    if (j.format > BACKUP_FORMAT) throw new Error('Die Sicherung stammt aus einer neueren Version.');
+    d.items.forEach(function (it) { if (!it || !it.id || typeof it.name !== 'string') throw new Error('Ungültiger Eintrag in der Sicherung.'); if (!Array.isArray(it.tags)) it.tags = []; });
+    d.locs.forEach(function (l) { if (!l || !l.id || typeof l.name !== 'string') throw new Error('Ungültiger Ort in der Sicherung.'); });
+    return { data: { items: d.items, locs: d.locs, favs: d.favs || {}, shopQty: d.shopQty || {}, shopDone: Array.isArray(d.shopDone) ? d.shopDone : [] }, at: j.exportedAt };
+  }
+
+  function DataSheet(props) {
+    var fileRef = useRef(null);
+    var _i = useState({ usage: null, persisted: null, last: null }), info = _i[0], setInfo = _i[1];
+    useEffect(function () {
+      if (!props.open) return;
+      var est = navigator.storage && navigator.storage.estimate ? navigator.storage.estimate() : Promise.resolve(null);
+      var per = navigator.storage && navigator.storage.persisted ? navigator.storage.persisted() : Promise.resolve(null);
+      Promise.all([est.catch(function () { return null; }), per.catch(function () { return null; }), kvGet('lastBackup')]).then(function (r) {
+        setInfo({ usage: r[0] ? r[0].usage : null, persisted: r[1], last: r[2] || null });
+      });
+    }, [props.open]);
+    function exportNow() {
+      var size = downloadBackup({ items: props.items, locs: props.locs, favs: props.favs, shopQty: props.shopQty, shopDone: props.shopDone });
+      setInfo(Object.assign({}, info, { last: Date.now() }));
+      props.toast('Backup gespeichert (' + fmtBytes(size) + '), siehe Downloads', false);
+    }
+    function confirmReplace(title, content, okText, data, doneText) {
+      props.modal.confirm({
+        title: title, content: content, okText: okText, cancelText: 'Abbrechen', okButtonProps: { danger: true }, centered: true, getContainer: appEl,
+        onOk: function () { props.replaceAll(data); props.close(); props.toast(doneText, false); }
+      });
+    }
+    function pickFile(e) {
+      var f = e.target.files && e.target.files[0];
+      e.target.value = '';
+      if (!f) return;
+      f.text().then(function (txt) {
+        var b;
+        try { b = parseBackup(txt); } catch (err) { props.toast('Import nicht möglich: ' + err.message, false, 'error'); return; }
+        confirmReplace('Backup einspielen?',
+          'Die Sicherung' + (b.at ? ' vom ' + fmtDate(Date.parse(b.at)) : '') + ' enthält ' + countLabel(b.data.items.length) + ' und ' + b.data.locs.length + ' Orte. Alle aktuellen Daten auf diesem Gerät werden ersetzt.',
+          'Ersetzen', b.data, 'Backup eingespielt: ' + countLabel(b.data.items.length));
+      });
+    }
+    var since = info.last ? Math.floor((Date.now() - info.last) / DAY) : null;
+    return h(A.Drawer, {
+      open: props.open, onClose: props.close, placement: 'bottom', size: 'auto', title: 'Daten & Backup', getContainer: appEl, rootStyle: { position: 'absolute' },
+      styles: { body: { padding: 16 } }
+    },
+      h(Flex, { vertical: true, gap: 16 },
+        h(A.Alert, { type: 'info', showIcon: true, icon: h(I.MobileOutlined), title: 'Deine Daten liegen nur auf diesem Gerät.', message: 'Deine Daten liegen nur auf diesem Gerät.',
+          description: 'Nichts wird an einen Server übertragen. Löschst du die App oder die Website-Daten, sind die Einträge weg. Mach deshalb regelmäßig ein Backup.' }),
+        h(A.Descriptions, { column: 1, size: 'small', bordered: true, items: [
+          { key: 'n', label: 'Inhalt', children: countLabel(props.items.length) + ', ' + props.locs.length + ' Orte' },
+          { key: 'u', label: 'Belegter Speicher', children: info.usage != null ? fmtBytes(info.usage) : '–' },
+          { key: 'p', label: 'Dauerhaft gespeichert', children: info.persisted == null ? '–' : info.persisted ? 'Ja' : 'Nein (App installieren)' },
+          { key: 'b', label: 'Letztes Backup', children: info.last ? fmtDate(info.last) + (since >= 14 ? ' · vor ' + since + ' Tagen' : '') : 'noch keins' }
+        ] }),
+        h(A.Button, { type: 'primary', size: 'large', block: true, icon: h(I.DownloadOutlined), onClick: exportNow }, 'Backup exportieren'),
+        h('input', { ref: fileRef, type: 'file', accept: 'application/json,.json', style: { display: 'none' }, onChange: pickFile }),
+        h(A.Button, { size: 'large', block: true, icon: h(I.UploadOutlined), onClick: function () { fileRef.current.click(); } }, 'Backup importieren'),
+        h(A.Divider, { style: { margin: '4px 0' } }, 'Neu beginnen'),
+        h(A.Button, { size: 'large', block: true, danger: true, icon: h(I.DeleteOutlined), onClick: function () {
+          confirmReplace('Alle Daten löschen?', 'Alle Gegenstände, Orte und der Einkaufszettel werden von diesem Gerät gelöscht. Das lässt sich nicht rückgängig machen.', 'Alles löschen',
+            { items: [], locs: [], favs: {}, shopQty: {}, shopDone: [] }, 'Alle Daten gelöscht');
+        } }, 'Mit leerem Inventar starten'),
+        h(A.Button, { size: 'large', block: true, icon: h(I.ReloadOutlined), onClick: function () {
+          confirmReplace('Beispieldaten laden?', 'Deine aktuellen Daten werden durch die Beispieldaten ersetzt.', 'Ersetzen', demoData(), 'Beispieldaten geladen');
+        } }, 'Beispieldaten laden'),
+        h(Text, { type: 'secondary', style: { fontSize: 13, textAlign: 'center' } }, 'InventoryMate Pilot · lokale Speicherung')));
+  }
 
   function ImagePicker(props) {
     var ref = useRef(null);
@@ -2059,9 +2373,7 @@ html body {
       var f = e.target.files && e.target.files[0];
       e.target.value = '';
       if (!f) return;
-      var r = new FileReader();
-      r.onload = function () { props.onChange(String(r.result)); };
-      r.readAsDataURL(f);
+      shrinkImage(f, 1024, 0.8).then(function (url) { props.onChange(url); });
     }
     return h(Flex, { gap: 8, align: 'center' },
       h('input', { ref: ref, type: 'file', accept: 'image/*', capture: 'environment', style: { display: 'none' }, onChange: pick }),
@@ -2072,91 +2384,212 @@ html body {
         h(I.CameraOutlined, { style: { fontSize: 22 } }), props.value ? 'Foto ersetzen' : 'Foto hinzufügen'));
   }
 
+  /* Typ-Auswahl beim Erstellen: bewusst ohne Vorauswahl */
+  var TYPES = [
+    { value: 'lang', label: 'Langlebig', hint: 'Wert & Garantie', icon: function () { return h(I.CodeSandboxOutlined); } },
+    { value: 'vorrat', label: 'Vorrat', hint: 'wird verbraucht', icon: function () { return h(I.InboxOutlined); } },
+    { value: 'food', label: 'Lebensmittel', hint: 'Vorrat mit MHD', icon: function () { return h(FoodIcon); } }
+  ];
+  function TypeChooser(props) {
+    return h('div', { className: 'type-grid' + (props.err ? ' is-err' : ''), role: 'group', 'aria-label': 'Typ wählen' },
+      TYPES.map(function (t) {
+        var on = props.value === t.value;
+        return h('button', { key: t.value, type: 'button', className: 'type-btn', 'aria-pressed': on, onClick: function () { props.onChange(t.value); } },
+          h('span', { className: 'ti' }, t.icon()),
+          h('span', { className: 'tl' }, t.label),
+          h('span', { className: 'th' }, t.hint));
+      }));
+  }
+  /* Anzahl mit großen +/–-Schaltflächen */
+  function Stepper(props) {
+    var v = props.value == null ? props.min : props.value;
+    return h('div', { className: 'stepper' },
+      h(A.Button, { icon: h(I.MinusOutlined), 'aria-label': props.label + ' verringern', disabled: v <= props.min, onClick: function () { props.onChange(Math.max(props.min, v - 1)); } }),
+      h(A.InputNumber, { id: props.id, min: props.min, precision: 0, controls: false, inputMode: 'numeric', value: v, 'aria-label': props.label, onChange: function (n) { props.onChange(n == null ? props.min : n); } }),
+      h(A.Button, { icon: h(I.PlusOutlined), 'aria-label': props.label + ' erhöhen', onClick: function () { props.onChange(v + 1); } }));
+  }
+  /* Beleg (Foto oder PDF) direkt am Gegenstand */
+  function ReceiptPicker(props) {
+    var ref = useRef(null), r = props.value;
+    function pick(e) {
+      var f = e.target.files && e.target.files[0];
+      e.target.value = '';
+      if (!f) return;
+      var isImage = /^image\//.test(f.type) && !/svg|gif/.test(f.type);
+      shrinkImage(f, 1600, 0.82).then(function (url) {
+        props.onChange({ name: isImage ? f.name.replace(/\.[a-z0-9]+$/i, '') + '.jpg' : f.name, type: isImage ? 'image/jpeg' : (f.type || ''), data: url });
+      });
+    }
+    var isImg = r && /^image\//.test(r.type);
+    return h('div', null,
+      h('input', { ref: ref, type: 'file', accept: 'image/*,application/pdf', style: { display: 'none' }, onChange: pick }),
+      r ? h(Flex, { align: 'center', gap: 8, className: 'rcpt' },
+        isImg ? h('img', { src: r.data, alt: '', className: 'rcpt-thumb' }) : h(I.FilePdfOutlined, { style: { fontSize: 28, color: '#CF1322', flex: 'none' } }),
+        h(Text, { ellipsis: true, style: { flex: 1, minWidth: 0 } }, r.name),
+        h(A.Button, { type: 'text', icon: h(I.SwapOutlined), 'aria-label': (props.what || 'Beleg') + ' ersetzen', onClick: function () { ref.current.click(); } }),
+        h(A.Button, { type: 'text', danger: true, icon: h(I.DeleteOutlined), 'aria-label': (props.what || 'Beleg') + ' entfernen', onClick: function () { props.onChange(null); } }))
+        : h(A.Button, { block: true, size: 'large', icon: h(I.PaperClipOutlined), style: { borderStyle: 'dashed' }, onClick: function () { ref.current.click(); } }, props.add || 'Beleg hinzufügen'));
+  }
+  function ReceiptView(r, what) {
+    if (!r) return '–';
+    if (/^image\//.test(r.type)) return h(Flex, { align: 'center', gap: 8 },
+      h('span', { className: 'loc-thumb', style: { width: 48, height: 48 } }, h(A.Image, { src: r.data, alt: what || 'Beleg', width: 48, height: 48, style: { objectFit: 'cover' }, preview: { mask: h(I.ZoomInOutlined) } })),
+      h(Text, { ellipsis: true, style: { minWidth: 0 } }, r.name));
+    return h('a', { href: r.data, download: r.name, className: 'loc-link' }, h(I.FilePdfOutlined, { style: { marginRight: 6 } }), r.name);
+  }
+
+  /* Bilderkennung (PoC): Foto aufnehmen, Ergebnis ist Demo-Daten */
+  var RECOG_DEMO = { name: 'Bananen', fcat: 'Obst', unit: 'Stk.', shelf: 6 };
+  function PhotoRecog(props) {
+    var ref = useRef(null);
+    function pick(e) {
+      var f = e.target.files && e.target.files[0];
+      e.target.value = '';
+      if (!f) return;
+      shrinkImage(f, 1024, 0.8).then(function (url) { props.onResult(url, RECOG_DEMO); });
+    }
+    return h('div', null,
+      h('input', { ref: ref, type: 'file', accept: 'image/*', capture: 'environment', style: { display: 'none' }, onChange: pick }),
+      h(A.Button, { type: 'primary', ghost: true, size: 'large', block: true, icon: h(I.CameraOutlined), onClick: function () { ref.current.click(); } }, 'Bilderkennung'));
+  }
+
   function FormPage() {
     var S = useStore(), c = S.form, set = S.patchForm, err = S.formErr, L = S.L;
-    var isItem = c.mode === 'item';
+    var isItem = c.mode === 'item', t = c.cat;
     var FI = A.Form.Item;
-    var tagOpts = S.allTags.map(function (t) { return { value: t, label: t }; });
+    var tagOpts = S.allTags.map(function (x) { return { value: x, label: x }; });
+    var unitOpts = UNITS.map(function (u) { return { value: u, label: u }; });
     function num(label, key, min, disabled) {
       return h(FI, { label: label, style: { marginBottom: 12 } },
         h(A.InputNumber, { min: min, precision: 0, inputMode: 'numeric', value: c[key], disabled: !!disabled, style: { width: '100%' }, onChange: function (v) { var p = {}; p[key] = v == null ? min : v; set(p); } }));
     }
+    function pickType(v) {
+      var p = { cat: v };
+      if (!c.editId && v === 'vorrat' && t !== 'food') p.restockOn = true;
+      if (!c.editId && v === 'food' && t !== 'vorrat') p.restockOn = false;
+      if (v === 'food' && !c.tags.length) p.tags = ['Lebensmittel'];
+      if (v !== 'food' && c.tags.length === 1 && c.tags[0] === 'Lebensmittel') p.tags = [];
+      set(p);
+    }
+    var nameF = h(FI, { key: 'name', label: 'Name', htmlFor: 'f-name', required: true, validateStatus: err.name ? 'error' : undefined, help: err.name ? 'Bitte einen Namen eingeben.' : undefined, style: { marginBottom: 16 } },
+      h(A.Input, { id: 'f-name', value: c.name, placeholder: !isItem ? 'z. B. Kellerschrank' : t === 'food' ? 'z. B. Spaghetti' : t === 'vorrat' ? 'z. B. Spülmittel' : 'z. B. Laptop Framework', onChange: function (e) { set({ name: e.target.value }); } }));
+    var locF = h(FI, { key: 'loc', label: 'Ort', required: true, validateStatus: err.loc ? 'error' : undefined, help: err.loc ? 'Bitte einen Ort wählen.' : undefined, style: { marginBottom: 16 } },
+      h(A.TreeSelect, { allowClear: true, showSearch: true, treeNodeFilterProp: 'title', treeDefaultExpandAll: true, placeholder: 'Ort wählen', value: c.loc || undefined, treeData: S.locTree, style: { width: '100%' }, onChange: function (v) { set({ loc: v || null }); } }));
+    var imgF = h(FI, { key: 'img', label: 'Foto', style: { marginBottom: 16 } }, h(ImagePicker, { value: c.img, onChange: function (v) { set({ img: v }); } }));
+    var priceF = function (label) {
+      return h(FI, { label: label, style: { marginBottom: 16 } },
+        h(A.InputNumber, { min: 0, precision: 2, decimalSeparator: ',', inputMode: 'decimal', suffix: '€', placeholder: '0,00', value: c.price, style: { width: '100%' }, onChange: function (v) { set({ price: v }); } }));
+    };
+    var tagsF = h(FI, { key: 'tags', label: 'Tags', extra: t === 'lang' ? 'z. B. Technik, Buch, Werkzeug …' : undefined, style: { marginBottom: 16 } },
+      h(A.Select, { mode: 'tags', placeholder: 'Tags wählen oder eingeben', value: c.tags, options: tagOpts, tokenSeparators: [','], maxTagCount: 'responsive', onChange: function (v) { set({ tags: v }); } }));
+    /* Bestand + Einheit (Vorrat, Lebensmittel) */
+    var stockF = h('div', { key: 'stock', style: { display: 'grid', gridTemplateColumns: 'minmax(0, 3fr) minmax(0, 2fr)', gap: 8 } },
+      h(FI, { label: 'Anzahl', htmlFor: 'f-amt', style: { marginBottom: 16 } }, h(Stepper, { id: 'f-amt', label: 'Anzahl', min: 0, value: c.amount, onChange: function (v) { set({ amount: v }); } })),
+      h(FI, { label: 'Einheit', style: { marginBottom: 16 } }, h(A.Select, { value: c.unit, options: unitOpts, onChange: function (v) { set({ unit: v }); } })));
+    var restockF = h('div', { key: 'restock', style: { marginBottom: 8 } },
+      h(A.Checkbox, { className: 'big-check', checked: c.restockOn, onChange: function (e) { set({ restockOn: e.target.checked }); } }, 'Automatisch auf Einkaufszettel'),
+      h('div', { className: 'restock-fields' + (c.restockOn ? '' : ' is-off'), 'aria-disabled': !c.restockOn },
+        h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 } },
+          num('Nachkaufgrenze', 'min', 0, !c.restockOn),
+          num('Nachkaufmenge', 'restock', 1, !c.restockOn)),
+        h(Text, { type: 'secondary', style: { display: 'block', fontSize: 14, marginBottom: 8 } }, 'Ist der Bestand bei der Nachkaufgrenze oder darunter, kommt der Artikel mit der Nachkaufmenge auf den Einkaufszettel.')));
+    var eanInput = h(A.Space.Compact, { style: { width: '100%' } },
+      h(A.Input, { id: 'f-ean', inputMode: 'numeric', placeholder: '8 bis 14 Ziffern', value: c.ean, allowClear: true, onChange: function (e) { set({ ean: e.target.value.replace(/\s+/g, '') }); } }),
+      h(A.Button, { icon: h(I.ScanOutlined), onClick: S.openEanSheet }, 'Scannen'));
+
+    var fields = null;
+    if (isItem && t === 'lang') fields = [
+      nameF, locF,
+      h('div', { key: 'av', style: { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 8 } },
+        h(FI, { label: 'Anzahl', htmlFor: 'f-amt', style: { marginBottom: 16 } }, h(Stepper, { id: 'f-amt', label: 'Anzahl', min: 1, value: c.amount, onChange: function (v) { set({ amount: Math.max(1, v) }); } })),
+        priceF('Wert (je Stück)')),
+      h('div', { key: 'dates', style: { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 8 } },
+        h(FI, { label: 'Kaufdatum', style: { marginBottom: 16 } },
+          h(A.DatePicker, { value: dj(c.buyDate), format: 'DD.MM.YYYY', inputReadOnly: true, disabledDate: function (d) { return d && d.valueOf() > today0(); }, style: { width: '100%' }, placeholder: 'Datum', onChange: function (d) { set({ buyDate: fromDj(d) }); } })),
+        h(FI, { label: 'Garantie bis', style: { marginBottom: 16 } },
+          h(A.DatePicker, { value: dj(c.warDate), format: 'DD.MM.YYYY', inputReadOnly: true, style: { width: '100%' }, placeholder: 'Datum', onChange: function (d) { set({ warDate: fromDj(d) }); } }))),
+      h(FI, { key: 'rcpt', label: 'Beleg', extra: 'Foto oder PDF vom Kassenzettel oder der Rechnung, für den Garantiefall.', style: { marginBottom: 16 } }, h(ReceiptPicker, { value: c.receipt, onChange: function (v) { set({ receipt: v }); } })),
+      h(FI, { key: 'man', label: 'Anleitung', extra: 'Foto oder PDF.', style: { marginBottom: 16 } }, h(ReceiptPicker, { value: c.manual, add: 'Anleitung hinzufügen', what: 'Anleitung', onChange: function (v) { set({ manual: v }); } })),
+      tagsF, imgF
+    ];
+    if (isItem && t === 'vorrat') fields = [
+      nameF, locF, stockF, restockF,
+      h('div', { key: 'tp', style: { display: 'grid', gridTemplateColumns: 'minmax(0, 3fr) minmax(0, 2fr)', gap: 8 } }, tagsF, priceF('Preis')),
+      h(FI, { key: 'ean', label: 'EAN (Strichcode)', htmlFor: 'f-ean', extra: 'Mit EAN genügt später ein Scan, um den Bestand zu ändern.', style: { marginBottom: 16 } }, eanInput),
+      imgF
+    ];
+    if (isItem && t === 'food') fields = [
+      h('div', { key: 'scan', className: 'ean-hero' },
+        h('div', { className: 'hero-grid' },
+          h('div', null,
+            h(A.Button, { type: 'primary', ghost: true, size: 'large', block: true, icon: h(I.ScanOutlined), onClick: S.openEanSheet }, 'EAN scannen'),
+            h('div', { className: 'hero-hint' }, 'Scan der EAN (Strichcode) versucht den Import aus Open Food Facts.')),
+          h('div', null,
+            h(PhotoRecog, { onResult: function (img, r) { set(Object.assign({ img: img }, c.name.trim() ? {} : { name: r.name }, c.fcat ? {} : { fcat: r.fcat }, { unit: r.unit, shelf: r.shelf })); S.toast('Demo-Erkennung: ' + r.name + '. Im PoC ist keine echte Bilderkennung angebunden.', false, 'info'); } }),
+            h('div', { className: 'hero-hint' }, 'Lose Ware wie Obst oder Gemüse per Foto anlegen.'))),
+        h(FI, { label: 'EAN (Strichcode)', htmlFor: 'f-ean2', style: { margin: '12px 0 0' } },
+          h(A.Input, { id: 'f-ean2', inputMode: 'numeric', placeholder: 'oder Ziffern eintippen', value: c.ean, allowClear: true, onChange: function (e) { set({ ean: e.target.value.replace(/\s+/g, '') }); } }))),
+      nameF,
+      h(FI, { key: 'fcat', label: 'Kategorie', style: { marginBottom: 16 } },
+        h(A.AutoComplete, { value: c.fcat, options: S.allFcats.map(function (v) { return { value: v }; }), placeholder: 'z. B. Gemüse', allowClear: true, style: { width: '100%' },
+          filterOption: function (i, o) { return o.value.toLowerCase().indexOf(String(i).toLowerCase()) >= 0; }, onChange: function (v) { set({ fcat: v || '' }); } })),
+      locF, stockF,
+      h('div', { key: 'ph', style: { display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 } },
+        h(FI, { label: 'Packungsgröße', style: { marginBottom: 16 } }, h(A.Input, { value: c.pack, placeholder: 'z. B. 500 g', onChange: function (e) { set({ pack: e.target.value }); } })),
+        h(FI, { label: 'Haltbar (Tage)', style: { marginBottom: 16 } }, h(A.InputNumber, { min: 1, precision: 0, inputMode: 'numeric', value: c.shelf, style: { width: '100%' }, onChange: function (v) { set({ shelf: v == null ? 1 : v }); } }))),
+      h(FI, { key: 'mhd', label: 'Mindesthaltbarkeit', extra: 'Leer lassen: wird aus der Haltbarkeit geschätzt.', style: { marginBottom: 16 } },
+        h(A.DatePicker, { value: dj(c.mhd), format: 'DD.MM.YYYY', inputReadOnly: true, style: { width: '100%' }, placeholder: 'Datum wählen', onChange: function (d) { set({ mhd: fromDj(d) }); } })),
+      restockF,
+      h('div', { key: 'pr', style: { display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 } }, priceF('Preis'), h('div')),
+      imgF
+    ];
+
+    /* Ausleihe nur bei langlebigen Gegenständen */
+    var loanOpts = [['borrowed', 'Ist geliehen'], ['lent', 'Ist verliehen']];
+    var loanCard = isItem && t === 'lang' ? h(A.Card, { size: 'small', title: 'Ausleihe', styles: { body: { padding: '8px 16px 8px' } } },
+      h(A.Form, { layout: 'vertical', component: 'div' },
+        loanOpts.map(function (o) {
+          return h(A.Checkbox, { key: o[0], className: 'big-check', checked: c.loan === o[0], onChange: function (e) {
+            var v = e.target.checked ? o[0] : 'none', p = { loan: v };
+            if (v !== 'none' && c.loan !== 'none' && v !== c.loan) p.loanWho = '';
+            if (v === 'borrowed' && !c.loanDue) p.loanDue = today0() + 28 * DAY;
+            if (v === 'lent' && !c.loanDue) p.loanDue = today0() + 14 * DAY;
+            set(p);
+          } }, o[1]);
+        }),
+        c.loan !== 'none' ? h('div', { className: 'sub-fields', style: { marginTop: 8 } },
+          h(FI, { label: c.loan === 'lent' ? 'Verliehen an' : 'Geliehen von', style: { marginBottom: 12 } },
+            h(A.Input, { value: c.loanWho, placeholder: c.loan === 'lent' ? 'z. B. Fred Müller' : 'z. B. Stadtbücherei', onChange: function (e) { set({ loanWho: e.target.value }); } })),
+          h(FI, { label: 'Rückgabedatum', required: true, validateStatus: err.due ? 'error' : undefined, help: err.due ? 'Bitte ein Rückgabedatum wählen.' : undefined, style: { marginBottom: 12 } },
+            h(A.DatePicker, { value: dj(c.loanDue), format: 'DD.MM.YYYY', inputReadOnly: true, disabledDate: beforeToday, style: { width: '100%' }, placeholder: 'Datum wählen', onChange: function (d) { set({ loanDue: fromDj(d) }); } }))) : null)) : null;
+
+    var ready = !isItem || !!t;
     return h(Flex, { vertical: true, gap: 12 },
       !c.editId ? h(A.Segmented, {
         block: true, size: 'large', value: c.mode, onChange: function (v) { set({ mode: v }); }, 'aria-label': 'Was erstellen?',
         options: [{ value: 'item', label: 'Gegenstand', icon: h(I.CodeSandboxOutlined) }, { value: 'loc', label: 'Ort', icon: h(I.EnvironmentOutlined) }]
       }) : null,
-      h(A.Card, { size: 'small', styles: { body: { padding: '16px 16px 4px' } } },
+      isItem ? h('div', null,
+        h('div', { className: 'fs-label', style: { marginBottom: 8 } }, c.editId ? 'Typ' : 'Welcher Typ?'),
+        h(TypeChooser, { value: t, onChange: pickType, err: err.cat }),
+        err.cat ? h(Text, { type: 'danger', style: { display: 'block', marginTop: 6 } }, 'Bitte einen Typ wählen.') : null) : null,
+      isItem && !t ? h(A.Card, { size: 'small' },
+        h(Flex, { gap: 12, align: 'flex-start' },
+          h(I.InfoCircleOutlined, { style: { fontSize: 20, color: '#1677FF', marginTop: 2 } }),
+          h('div', { style: { fontSize: 14, lineHeight: '20px' } },
+            h('div', null, h('b', null, 'Langlebig: '), 'Zeigt dir, wo sich etwas befindet, und hält Belege für den Garantiefall, Anleitungen und mehr bereit.'),
+            h('div', { style: { marginTop: 6 } }, h('b', null, 'Vorrat: '), 'Verbrauchsgegenstand, dessen Anzahl sich häufig ändert. Typisch sind Haushaltsartikel wie Shampoo, von denen du einen Vorrat hast.'),
+            h('div', { style: { marginTop: 6 } }, h('b', null, 'Lebensmittel: '), 'Verbrauchsgegenstand mit MHD. Schnell erfasst per Scan der EAN (Strichcode) oder per Bilderkennung.')))) : null,
+      ready ? h(A.Card, { size: 'small', styles: { body: { padding: '16px 16px 4px' } } },
         h(A.Form, { layout: 'vertical', requiredMark: true, component: 'div' },
-          h(FI, { label: 'Name', htmlFor: 'f-name', required: true, validateStatus: err.name ? 'error' : undefined, help: err.name ? 'Bitte einen Namen eingeben.' : undefined, style: { marginBottom: 16 } },
-            h(A.Input, { id: 'f-name', value: c.name, placeholder: isItem ? 'z. B. Laptop Framework' : 'z. B. Kellerschrank', onChange: function (e) { set({ name: e.target.value }); } })),
-          isItem ? [
-            h(FI, { key: 'cat', label: 'Kategorie', style: { marginBottom: 16 } },
-              h(A.Segmented, { block: true, value: c.cat, onChange: function (v) { set({ cat: v }); }, className: 'form-seg', options: [
-                { value: 'wert', label: 'Wertsache' }, { value: 'vorrat', label: 'Vorrat' }, { value: 'food', label: 'Essen' }, { value: 'normal', label: 'Sonstiges' }] })),
-            h(FI, { key: 'loc', label: 'Ort', required: true, validateStatus: err.loc ? 'error' : undefined, help: err.loc ? 'Bitte einen Ort wählen.' : undefined, style: { marginBottom: 16 } },
-              h(A.TreeSelect, { allowClear: true, showSearch: true, treeNodeFilterProp: 'title', treeDefaultExpandAll: true, placeholder: 'Ort wählen', value: c.loc || undefined, treeData: S.locTree, style: { width: '100%' }, onChange: function (v) { set({ loc: v || null }); } })),
-            h('div', { key: 'tp', style: { display: 'grid', gridTemplateColumns: 'minmax(0, 3fr) minmax(0, 2fr)', gap: 8 } },
-              h(FI, { label: 'Tags', style: { marginBottom: 16 } },
-                h(A.Select, { mode: 'tags', placeholder: 'z. B. Buch', value: c.tags, options: tagOpts, tokenSeparators: [','], maxTagCount: 'responsive', onChange: function (v) { set({ tags: v }); } })),
-              h(FI, { label: 'Preis', style: { marginBottom: 16 } },
-                h(A.InputNumber, { min: 0, precision: 2, decimalSeparator: ',', inputMode: 'decimal', suffix: '€', placeholder: '0,00', value: c.price, style: { width: '100%' }, onChange: function (v) { set({ price: v }); } }))),
-            (c.cat === 'vorrat' || c.cat === 'food') ? h('div', { key: 'stock', className: 'sub-fields' },
-              h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 } },
-                num('Bestand', 'amount', 0),
-                h(FI, { label: 'Einheit', style: { marginBottom: 12 } },
-                  h(A.Select, { value: c.unit, options: UNITS.map(function (u) { return { value: u, label: u }; }), onChange: function (v) { set({ unit: v }); } })),
-                ),
-              h(A.Checkbox, { className: 'big-check', checked: c.restockOn, onChange: function (e) { set({ restockOn: e.target.checked }); } }, 'Automatisch auf Einkaufszettel'),
-              h('div', { className: 'restock-fields' + (c.restockOn ? '' : ' is-off'), 'aria-disabled': !c.restockOn },
-                h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 } },
-                  num('Nachkaufgrenze', 'min', 0, !c.restockOn),
-                  num('Nachkaufmenge', 'restock', 1, !c.restockOn)),
-                h(Text, { type: 'secondary', style: { display: 'block', fontSize: 14, marginBottom: 12 } }, 'Ist der Bestand bei der Nachkaufgrenze oder darunter, kommt der Artikel mit der Nachkaufmenge auf den Einkaufszettel.'))) : null,
-            c.cat === 'food' ? h('div', { key: 'food', className: 'sub-fields' },
-              h(FI, { label: 'Lebensmittel-Kategorie', extra: 'Eigene Gruppe, z. B. Gemüse oder Frühstück. Neue Namen werden übernommen.', style: { marginBottom: 12 } },
-                h(A.AutoComplete, { value: c.fcat, options: S.allFcats.map(function (v) { return { value: v }; }), placeholder: 'z. B. Gemüse', allowClear: true, style: { width: '100%' },
-                  filterOption: function (i, o) { return o.value.toLowerCase().indexOf(String(i).toLowerCase()) >= 0; }, onChange: function (v) { set({ fcat: v || '' }); } })),
-              h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 } },
-                h(FI, { label: 'Packungsgröße', style: { marginBottom: 12 } }, h(A.Input, { value: c.pack, placeholder: 'z. B. 500 g', onChange: function (e) { set({ pack: e.target.value }); } })),
-                num('Haltbar (Tage)', 'shelf', 1)),
-              h(FI, { label: 'Mindesthaltbarkeit', extra: 'Leer lassen: wird aus der typischen Haltbarkeit geschätzt.', style: { marginBottom: 12 } },
-                h(A.DatePicker, { value: dj(c.mhd), format: 'DD.MM.YYYY', inputReadOnly: true, style: { width: '100%' }, placeholder: 'Datum wählen', onChange: function (d) { set({ mhd: fromDj(d) }); } }))) : null,
-            h(FI, { key: 'img', label: 'Foto', style: { marginBottom: 16 } }, h(ImagePicker, { value: c.img, onChange: function (v) { set({ img: v }); } }))
-          ] : [
+          isItem ? fields : [
+            nameF,
             h(FI, { key: 'parent', label: 'Übergeordneter Ort', extra: 'Leer lassen für die oberste Ebene.', style: { marginBottom: 16 } },
               h(A.TreeSelect, { allowClear: true, showSearch: true, treeNodeFilterProp: 'title', treeDefaultExpandAll: true, placeholder: 'Keiner (oberste Ebene)', value: c.parent || undefined,
                 treeData: L.tree(null, c.editId), style: { width: '100%' }, onChange: function (v) { set({ parent: v || null }); } })),
-            h(FI, { key: 'img', label: 'Foto', style: { marginBottom: 16 } }, h(ImagePicker, { value: c.img, onChange: function (v) { set({ img: v }); } }))
-          ])),
-      isItem ? h(A.Card, { size: 'small', title: 'Eigenschaften', styles: { body: { padding: '8px 16px 8px' } } },
-        h(A.Form, { layout: 'vertical', component: 'div' },
-          h(A.Checkbox, { className: 'big-check', checked: c.hasEan, onChange: function (e) { set({ hasEan: e.target.checked }); } }, 'Hat EAN (Strichcode)'),
-          c.hasEan ? h('div', { className: 'sub-fields' },
-            h(A.Space.Compact, { style: { width: '100%', marginBottom: 12 } },
-              h(A.Input, { inputMode: 'numeric', placeholder: '13 Ziffern', 'aria-label': 'EAN', value: c.ean, onChange: function (e) { set({ ean: e.target.value.replace(/\s+/g, '') }); } }),
-              h(A.Button, { icon: h(I.ScanOutlined), onClick: S.openEanSheet }, 'Scannen'))) : null,
-          h(A.Checkbox, { className: 'big-check', checked: c.war, onChange: function (e) { set({ war: e.target.checked }); } }, 'Hat Garantie'),
-          c.war ? h('div', { className: 'sub-fields' },
-            h(FI, { label: 'Garantie bis', style: { marginBottom: 12 } },
-              h(A.DatePicker, { value: dj(c.warDate), format: 'DD.MM.YYYY', inputReadOnly: true, style: { width: '100%' }, placeholder: 'Datum wählen', onChange: function (d) { set({ warDate: fromDj(d) }); } }))) : null,
-          h(A.Divider, { style: { margin: '8px 0' } }),
-          h('div', { className: 'fs-label' }, 'Ausleihe'),
-          /* Zwei Checkboxen, höchstens eine aktiv (geliehen XOR verliehen) */
-          [['borrowed', 'Ist geliehen'], ['lent', 'Ist verliehen']].map(function (o) {
-            return h(A.Checkbox, { key: o[0], className: 'big-check', checked: c.loan === o[0], onChange: function (e) {
-              var v = e.target.checked ? o[0] : 'none', p = { loan: v };
-              if (v !== 'none' && c.loan !== 'none' && v !== c.loan) p.loanWho = '';
-              if (v === 'borrowed' && !c.loanDue) p.loanDue = today0() + 28 * DAY;
-              if (v === 'lent' && !c.loanDue) p.loanDue = today0() + 14 * DAY;
-              set(p);
-            } }, o[1]);
-          }),
-          c.loan !== 'none' ? h('div', { className: 'sub-fields', style: { marginTop: 8 } },
-            h(FI, { label: c.loan === 'lent' ? 'Verliehen an' : 'Geliehen von', style: { marginBottom: 12 } },
-              h(A.Input, { value: c.loanWho, placeholder: c.loan === 'lent' ? 'z. B. Fred Müller' : 'z. B. Stadtbücherei', onChange: function (e) { set({ loanWho: e.target.value }); } })),
-            h(FI, { label: 'Rückgabedatum', required: true, validateStatus: err.due ? 'error' : undefined, help: err.due ? 'Bitte ein Rückgabedatum wählen.' : undefined, style: { marginBottom: 12 } },
-              h(A.DatePicker, { value: dj(c.loanDue), format: 'DD.MM.YYYY', inputReadOnly: true, disabledDate: beforeToday, style: { width: '100%' }, placeholder: 'Datum wählen', onChange: function (d) { set({ loanDue: fromDj(d) }); } }))) : null)) : null,
+            imgF
+          ])) : null,
+      loanCard,
       !isItem ? h(A.Card, { size: 'small', title: 'QR-Code', extra: h(A.Button, { type: 'text', shape: 'circle', icon: h(I.PrinterOutlined), 'aria-label': 'QR-Code groß anzeigen und drucken', onClick: function () {
           var id = c.editId || c.newId, name = c.name.trim() || 'Neuer Ort';
           S.showQr(id, { name: name, path: (c.parent ? L.pathName(c.parent) + ' / ' : '') + name });
@@ -2164,7 +2597,7 @@ html body {
         h(Flex, { vertical: true, align: 'center', gap: 8 },
           h(A.QRCode, { value: qrValue(c.editId || c.newId), size: 180, bordered: false, type: 'svg' }),
           h(Text, { type: 'secondary', style: { fontSize: 14, textAlign: 'center' } }, 'Wird an der Ablage angebracht. Ein Scan öffnet ihren Inhalt.'))) : null,
-      h(A.Button, { type: 'primary', size: 'large', block: true, onClick: S.submitForm }, c.editId ? 'Speichern' : 'Erstellen'),
+      ready ? h(A.Button, { type: 'primary', size: 'large', block: true, onClick: S.submitForm }, c.editId ? 'Speichern' : 'Erstellen') : null,
       h(A.Button, { size: 'large', block: true, onClick: S.back }, 'Abbrechen')
     );
   }
@@ -2262,7 +2695,7 @@ html body {
     }, props.open ? h(Flex, { vertical: true, gap: 12 },
       h(Scanner, { height: 240, accept: function (t) { return /^\d{8,14}$/.test(t); }, onCode: props.onCode, hint: 'Strichcode waagerecht in die Bildmitte halten' }),
       h(Text, { type: 'secondary', style: { fontSize: 14, textAlign: 'center' } }, 'Der erkannte Code wird ins Formular übernommen.'),
-      h(A.Button, { size: 'large', block: true, onClick: function () { props.onCode('4006381333931'); } }, 'Scan simulieren')) : null);
+      h(A.Button, { size: 'large', block: true, onClick: function () { props.onCode('4009249019916'); } }, 'Scan simulieren')) : null);
   }
 
   /* =====================================================================
@@ -2474,10 +2907,7 @@ html body {
       h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 } },
         scanBtn(I.PlusCircleOutlined, 'Einkauf scannen', 'Jeder Scan +1', 'in'),
         scanBtn(I.MinusCircleOutlined, 'Verbrauch scannen', 'Jeder Scan −1', 'out')),
-      h(A.Card, {
-        size: 'small', styles: { body: { padding: 0 } },
-        title: h(Flex, { align: 'center', gap: 8 }, h(I.FieldTimeOutlined, { style: { color: '#D46B08' } }), h('span', null, 'Bald ablaufend'), h(A.Tag, { color: soon.length ? 'orange' : 'default', style: { marginInlineEnd: 0 } }, soon.length))
-      },
+      h(FoldCard, { fkey: 'food-soon', title: 'Bald ablaufend', count: soon.length, icon: h(I.FieldTimeOutlined, { style: { color: '#D46B08' } }) },
         soon.length ? soon.map(function (it) { return h(FoodRow, { key: it.id, it: it, showCat: true }); })
           : h('div', { className: 'empty-line' }, 'Nichts läuft in den nächsten 3 Tagen ab.')),
       h(Flex, { align: 'center', gap: 8, style: { marginTop: 8 } },
@@ -2494,8 +2924,9 @@ html body {
       }),
       chips.length && ui.open.indexOf('f') < 0 ? h(Flex, { wrap: true, gap: 8, align: 'center' },
         chips.map(function (c) { return h(A.Tag, { key: c.key, closable: true, onClose: c.close, color: 'blue', className: 'chip', closeIcon: h(I.CloseOutlined, { 'aria-label': c.label + ' entfernen' }) }, c.label); })) : null,
+      keys.length > 1 ? h(Flex, { justify: 'flex-end', style: { marginTop: -4, marginBottom: -4 } }, h(FoldAllBtn, { keys: keys.map(function (k) { return 'food:' + k; }) })) : null,
       keys.length ? keys.map(function (k) {
-        return h(A.Card, { key: k, size: 'small', title: h(Flex, { align: 'center', gap: 8 }, h(FoodIcon, { style: { color: '#5B8C00' } }), h('span', null, k)), extra: h(A.Tag, { style: { marginInlineEnd: 0 } }, groups[k].length), styles: { body: { padding: 0 } } },
+        return h(FoldCard, { key: k, fkey: 'food:' + k, title: k, count: groups[k].length, icon: h(FoodIcon, { style: { color: '#5B8C00' } }) },
           groups[k].map(function (it) { return h(FoodRow, { key: it.id, it: it }); }));
       }) : h(A.Card, null, h(A.Empty, { image: A.Empty.PRESENTED_IMAGE_SIMPLE, description: food.length ? 'Keine Lebensmittel für diesen Filter.' : 'Noch keine Lebensmittel erfasst.' },
           food.length ? h(A.Button, { onClick: function () { patch({ q: '', f: Object.assign({}, FOOD_FILTER0, { ean: 'all' }) }); } }, 'Alle Lebensmittel zeigen') : null)),
@@ -2550,6 +2981,32 @@ html body {
   }
 
   /* Hinweis auf der Übersicht statt der vollen Liste */
+  /* Übersicht: Lebensmittel nach Ablaufstatus, Tipp öffnet die Lebensmittel-Seite */
+  function FoodHomeCard() {
+    var S = useStore(), c = { gone: 0, today: 0, tomorrow: 0, soon: 0 };
+    S.items.forEach(function (it) {
+      var m = it.cat === 'food' && mhdInfo(it);
+      if (!m) return;
+      if (m.days < 0) c.gone++; else if (m.days === 0) c.today++; else if (m.days === 1) c.tomorrow++; else if (m.days <= 3) c.soon++;
+    });
+    function line(n, one, many, color) {
+      return n ? h('div', { key: one, className: 'fh-line' }, h('span', { className: 'fh-dot', style: { background: color } }), h('span', null, n + ' ' + (n === 1 ? one : many))) : null;
+    }
+    var lines = [
+      line(c.gone, 'ist bereits abgelaufen', 'sind bereits abgelaufen', '#CF1322'),
+      line(c.today, 'läuft heute ab', 'laufen heute ab', '#D4380D'),
+      line(c.tomorrow, 'läuft morgen ab', 'laufen morgen ab', '#D46B08'),
+      line(c.soon, 'läuft in 2 bis 3 Tagen ab', 'laufen in 2 bis 3 Tagen ab', '#D48806')
+    ].filter(Boolean);
+    function go() { S.goTab('food'); }
+    return h(A.Card, { size: 'small', hoverable: true, onClick: go, role: 'button', tabIndex: 0, 'aria-label': 'Lebensmittel öffnen',
+      onKeyDown: function (e) { if (e.key === 'Enter') go(); }, styles: { body: { padding: '12px 12px 12px 16px' } } },
+      h(Flex, { align: 'center', gap: 12 },
+        h('div', { style: { flex: 1, minWidth: 0 } },
+          h(Flex, { align: 'center', gap: 8, style: { fontWeight: 600, fontSize: 16, marginBottom: 4 } }, h(FoodIcon, { style: { color: '#5B8C00', fontSize: 18 } }), 'Lebensmittel'),
+          lines.length ? lines : h('div', { className: 'fh-line' }, h(I.CheckCircleFilled, { style: { color: '#52C41A' } }), h('span', null, 'Alle Lebensmittel sind noch haltbar'))),
+        h(I.RightOutlined, { style: { color: 'rgba(0,0,0,.25)' } })));
+  }
   function FoodHomeAlert() {
     var S = useStore(), soon = soonFood(S.items);
     if (!soon.length) return null;
@@ -2562,6 +3019,11 @@ html body {
   }
 
   /* ---------- Inventar: Gegenstände und Orte auf einer Seite ---------- */
+  /* Tab-Symbol: Gegenstände | Orte */
+  function InvIcon() {
+    return h('span', { className: 'inv-icon', 'aria-hidden': true },
+      h(I.CodeSandboxOutlined), h('span', { className: 'inv-sep' }, '|'), h(I.EnvironmentOutlined));
+  }
   function InventoryPage() {
     var S = useStore();
     return h(Flex, { vertical: true, gap: 12 },
@@ -2592,7 +3054,7 @@ html body {
      ===================================================================== */
   var TABS = [
     { key: 'home', label: 'Übersicht', icon: I.HomeOutlined },
-    { key: 'items', label: 'Inventar', icon: I.CodeSandboxOutlined },
+    { key: 'items', label: 'Inventar', icon: InvIcon },
     { key: 'scan', label: 'Scannen', icon: I.ScanOutlined },
     { key: 'food', label: 'Lebensmittel', icon: FoodIcon },
     { key: 'einkauf', label: 'Einkauf', icon: I.ShoppingCartOutlined }
@@ -2603,7 +3065,7 @@ html body {
 
   function initialRoute() {
     var id = QS.get('loc');
-    if (id && LOCS0.some(function (l) { return l.id === id; })) return { tab: 'scan', stack: [{ t: 'loc', id: id, scanned: true }] };
+    if (id && BOOT.locs.some(function (l) { return l.id === id; })) return { tab: 'scan', stack: [{ t: 'loc', id: id, scanned: true }] };
     var s = QS.get('screen');
     if (s === 'orte') return { tab: 'items', stack: [] };
     if (s === 'tags') return { tab: 'items', stack: [{ t: 'tags', mode: QS.get('mode') || 'tags' }] };
@@ -2613,17 +3075,17 @@ html body {
 
   function App() {
     var token = A.theme.useToken().token;
-    var message = A.App.useApp().message;
-    var _dt = useState({ items: ITEMS0, past: [], future: [] }), data = _dt[0], setData = _dt[1], items = data.items;
-    var _lc = useState(LOCS0), locs = _lc[0], setLocs = _lc[1];
-    var _fv = useState({ laptop: true }), favs = _fv[0], setFavs = _fv[1];
+    var appApi = A.App.useApp(), message = appApi.message, modal = appApi.modal;
+    var _dt = useState({ items: BOOT.items, past: [], future: [] }), data = _dt[0], setData = _dt[1], items = data.items;
+    var _lc = useState(BOOT.locs), locs = _lc[0], setLocs = _lc[1];
+    var _fv = useState(BOOT.favs), favs = _fv[0], setFavs = _fv[1];
     var _r = useState(initialRoute), route = _r[0], setRoute = _r[1];
     var _iu = useState({ q: '', cat: 'all', f: EMPTY_FILTER, open: [], view: 'cards' }), itemsUI = _iu[0], setItemsUI = _iu[1];
     var _to = useState({ berlin: true }), treeOpen = _to[0], setTreeOpen = _to[1];
     var _wf = useState('all'), wFilter = _wf[0], setWFilter = _wf[1];
-    var _sq = useState({}), shopQty = _sq[0], setShopQtyAll = _sq[1];
+    var _sq = useState(BOOT.shopQty), shopQty = _sq[0], setShopQtyAll = _sq[1];
     /* Zuletzt erledigt: abgehakte Einträge der letzten 24 Stunden */
-    var _sd = useState([]), shopDone = _sd[0], setShopDone = _sd[1];
+    var _sd = useState(BOOT.shopDone), shopDone = _sd[0], setShopDone = _sd[1];
     var _st = useState(null), stockId = _st[0], setStock = _st[1];
     var _ex = useState(null), ext = _ex[0], setExt = _ex[1];
     var _qm = useState(null), qrModal = _qm[0], setQrModal = _qm[1];
@@ -2635,7 +3097,24 @@ html body {
     var _iv = useState(QS.get('screen') === 'orte' ? 'orte' : 'items'), invView = _iv[0], setInvView = _iv[1];
     var _ad = useState(false), addOpen = _ad[0], setAddOpen = _ad[1];
     var _fu = useState({ q: '', f: FOOD_FILTER0, open: [] }), foodUI = _fu[0], setFoodUI = _fu[1];
+    var _fo = useState({}), folds = _fo[0], setFolds = _fo[1];
+    var _sg = useState('type'), shopGroup = _sg[0], setShopGroup = _sg[1];
     var mainRef = useRef(null);
+    var _ds = useState(false), dataSheet = _ds[0], setDataSheet = _ds[1];
+    /* Pilot: jede Änderung sofort auf dem Gerät speichern */
+    var savedItems = useRef(BOOT.items);
+    useEffect(function () { PERSIST.onError = function (e) { toast(storeErrText(e), false, 'error'); }; if (BOOT.error) toast(storeErrText(BOOT.error), false, 'error'); }, []);
+    useEffect(function () { var prev = savedItems.current; savedItems.current = items; if (prev !== items) saveItems(prev, items); }, [items]);
+    useEffect(function () { saveKV('locs', locs); }, [locs]);
+    useEffect(function () { saveKV('favs', favs); }, [favs]);
+    useEffect(function () { saveKV('shopQty', shopQty); }, [shopQty]);
+    useEffect(function () { saveKV('shopDone', shopDone); }, [shopDone]);
+    function replaceAll(d) {
+      setData({ items: d.items, past: [], future: [] });
+      setLocs(d.locs); setFavs(d.favs || {}); setShopQtyAll(d.shopQty || {}); setShopDone(d.shopDone || []);
+      setItemsUI({ q: '', cat: 'all', f: EMPTY_FILTER, open: [], view: 'cards' }); setFoodUI({ q: '', f: FOOD_FILTER0, open: [] });
+      setRoute({ tab: 'home', stack: [] });
+    }
 
     var L = useMemo(function () { return makeLocIndex(locs); }, [locs]);
     var locTree = useMemo(function () { return L.tree(null); }, [L]);
@@ -2697,8 +3176,8 @@ html body {
       var it = find(id);
       if (!it) return;
       openForm(blankForm({
-        mode: 'item', editId: id, name: it.name, cat: it.cat, loc: it.loc || null, tags: it.tags.slice(), price: it.price || null, img: it.img || '',
-        amount: stocked(it) ? it.amount : 1, restockOn: stocked(it) && it.min != null, min: it.min != null ? it.min : 1, restock: it.restock || 1, unit: it.unit || 'Stk.',
+        mode: 'item', editId: id, name: it.name, cat: it.cat === 'wert' || it.cat === 'normal' ? 'lang' : it.cat, loc: it.loc || null, tags: it.tags.slice(), price: it.price || null, img: it.img || '',
+        amount: stocked(it) ? it.amount : (it.amount || 1), buyDate: it.buyDate || null, receipt: it.receipt || null, manual: it.manual || null, restockOn: stocked(it) && it.min != null, min: it.min != null ? it.min : 1, restock: it.restock || 1, unit: it.unit || 'Stk.',
         war: !!it.warranty, warDate: it.warranty || null, hasEan: !!it.ean, ean: it.ean || '', pack: it.pack || '', mhd: it.mhdEst ? null : it.mhd || null, shelf: it.shelf || 7, fcat: it.fcat || '',
         loan: it.borrowed ? 'borrowed' : it.lent ? 'lent' : 'none',
         loanWho: it.borrowed ? it.borrowed.from || '' : it.lent ? it.lent.to || '' : '',
@@ -2712,6 +3191,7 @@ html body {
     function submitForm() {
       var c = form, name = c.name.trim();
       function fail(e) { setFormErr(e); if (mainRef.current) mainRef.current.scrollTop = 0; }
+      if (c.mode === 'item' && !c.cat) { fail({ cat: true }); return; }
       if (!name) { fail({ name: true, loc: c.mode === 'item' && !c.loc }); return; }
       if (c.mode === 'loc') {
         var id = c.editId || c.newId;
@@ -2725,22 +3205,25 @@ html body {
         return;
       }
       if (!c.loc) { fail({ loc: true }); return; }
-      if (c.loan !== 'none' && !c.loanDue) { setFormErr({ due: true }); return; }
+      if (c.cat === 'lang' && c.loan !== 'none' && !c.loanDue) { setFormErr({ due: true }); return; }
       var base = c.editId ? find(c.editId) : {};
       var v = c.cat === 'vorrat' || c.cat === 'food';
       var it = Object.assign({}, base, {
         id: c.editId || uid('n'), cat: c.cat, name: name, loc: c.loc || null, tags: c.tags.map(function (t) { return String(t).trim(); }).filter(Boolean),
         price: c.price || 0, img: c.img || '',
-        amount: v ? Math.max(0, c.amount) : undefined, min: v && c.restockOn ? Math.max(0, c.min) : undefined, restock: v && c.restockOn ? Math.max(1, c.restock) : undefined, unit: v ? c.unit : undefined,
-        warranty: c.war && c.warDate ? c.warDate : undefined,
-        ean: c.hasEan && c.ean ? c.ean : undefined,
+        amount: v ? Math.max(0, c.amount) : Math.max(1, c.amount || 1), min: v && c.restockOn ? Math.max(0, c.min) : undefined, restock: v && c.restockOn ? Math.max(1, c.restock) : undefined, unit: v ? c.unit : undefined,
+        warranty: c.cat === 'lang' && c.warDate ? c.warDate : undefined,
+        buyDate: c.cat === 'lang' && c.buyDate ? c.buyDate : undefined,
+        receipt: c.cat === 'lang' && c.receipt ? c.receipt : undefined,
+        manual: c.cat === 'lang' && c.manual ? c.manual : undefined,
+        ean: c.cat !== 'lang' && c.ean ? c.ean : undefined,
         pack: c.cat === 'food' ? (c.pack || '').trim() || undefined : undefined,
         fcat: c.cat === 'food' ? (c.fcat || '').trim() || undefined : undefined,
         shelf: c.cat === 'food' ? Math.max(1, c.shelf || 7) : undefined,
         mhd: c.cat === 'food' ? (c.mhd || (c.amount > 0 ? (base && base.mhdEst && base.mhd ? base.mhd : today0() + Math.max(1, c.shelf || 7) * DAY) : undefined)) : undefined,
         mhdEst: c.cat === 'food' ? !c.mhd : undefined,
-        borrowed: c.loan === 'borrowed' ? { from: c.loanWho.trim(), due: c.loanDue } : undefined,
-        lent: c.loan === 'lent' ? { to: c.loanWho.trim(), due: c.loanDue } : undefined
+        borrowed: c.cat === 'lang' && c.loan === 'borrowed' ? { from: c.loanWho.trim(), due: c.loanDue } : undefined,
+        lent: c.cat === 'lang' && c.loan === 'lent' ? { to: c.loanWho.trim(), due: c.loanDue } : undefined
       });
       commit(c.editId ? items.map(function (x) { return x.id === c.editId ? it : x; }) : items.concat([it]), '„' + name + '“ ' + (c.editId ? 'gespeichert' : 'erstellt'));
       if (c.editId) back(); else replaceTop({ t: 'item', id: it.id });
@@ -2803,11 +3286,11 @@ html body {
       var it = items.find(function (x) { return x.ean && x.ean === raw; });
       if (it) { setStock(it.id); return; }
       if (/^\d{8,14}$/.test(raw)) {
-        openCreate({ mode: 'item', cat: 'food', hasEan: true, ean: raw, loc: 'kueche', tags: ['Lebensmittel'], restockOn: true, min: 1 });
+        openCreate({ mode: 'item', ean: raw });
         toast('Unbekannte EAN ' + raw + '. Suche bei Open Food Facts …', false, 'info');
         offLookup(raw).then(function (p) {
           if (!p) { toast('Bei Open Food Facts nicht gefunden. Bitte Namen eingeben.', false, 'info'); return; }
-          setForm(function (f) { return f.ean === raw && !f.name ? Object.assign({}, f, { name: p.name, pack: p.pack || f.pack }) : f; });
+          setForm(function (f) { return f.ean === raw && !f.name ? Object.assign({}, f, { name: p.name, pack: p.pack || f.pack, cat: f.cat || 'food', tags: f.tags.length ? f.tags : ['Lebensmittel'], restockOn: f.cat ? f.restockOn : false }) : f; });
           toast((p.demo ? 'Demo-Daten: ' : 'Open Food Facts: ') + p.name + (p.pack ? ', ' + p.pack : ''), false);
         });
         return;
@@ -2896,9 +3379,10 @@ html body {
       bookScan: bookScan, consume: consume, setMhd: setMhd, toast: toast, invView: invView, setInvView: setInvView,
       openMulti: function (mode) { push({ t: 'multi', mode: mode || 'in' }); },
       openTags: function (mode) { push({ t: 'tags', mode: mode || 'tags' }); },
-      allFcats: allFcats, foodUI: foodUI, setFoodUI: setFoodUI, renameTag: renameTag, deleteTag: deleteTag,
+      allFcats: allFcats, foodUI: foodUI, setFoodUI: setFoodUI, folds: folds, setFolds: setFolds, shopGroup: shopGroup, setShopGroup: setShopGroup,
+      toggleFold: function (k) { setFolds(function (o) { var n = Object.assign({}, o); n[k] = !o[k]; return n; }); }, renameTag: renameTag, deleteTag: deleteTag,
       showFood: function () { goTab('food'); },
-      modalOpen: !!(stockId || ext || qrModal || eanSheet)
+      modalOpen: !!(stockId || ext || qrModal || eanSheet || dataSheet)
     };
 
     /* Seite bestimmen */
@@ -2917,8 +3401,8 @@ html body {
     else page = h({ home: HomePage, items: InventoryPage, food: FoodPage, scan: ScanPage, einkauf: ShopPage }[route.tab] || HomePage);
 
     var fab = null;
-    if (!top && route.tab === 'items') fab = { label: 'Hinzufügen', go: function () { setAddOpen(true); } };
-    else if (!top && route.tab === 'food') fab = { label: 'Lebensmittel hinzufügen', go: function () { openCreate({ mode: 'item', cat: 'food', loc: 'kueche', tags: ['Lebensmittel'], restockOn: true, min: 1 }); } };
+    if (!top && route.tab === 'items') fab = invView === 'orte' ? { label: 'Ort hinzufügen', go: function () { openCreate({ mode: 'loc' }); } } : { label: 'Gegenstand hinzufügen', go: function () { openCreate({ mode: 'item', loc: itemsUI.f.loc }); } };
+    else if (!top && route.tab === 'food') fab = { label: 'Lebensmittel hinzufügen', go: function () { openCreate({ mode: 'item', cat: 'food', loc: 'kueche', tags: ['Lebensmittel'], restockOn: false, min: 1 }); } };
     else if (top && top.t === 'loc') fab = { label: 'Hier hinzufügen', go: function () { openCreate({ mode: 'item', loc: top.id, parent: top.id }); } };
 
     var shopCount = items.filter(low).length;
@@ -2933,7 +3417,8 @@ html body {
                     h('span', null, 'Inventory', h('b', null, 'Mate'))),
           h(A.Tag, { color: 'purple', style: { marginInlineEnd: 0 }, title: 'Proof of Concept: Lebensmittel' }, 'PoC'),
           OFFLINE ? h(A.Tag, { color: 'gold', style: { marginInlineEnd: 0 } }, 'Offline') : null,
-          h(A.Avatar, { size: 36, style: { background: token.colorPrimary, flex: 'none' } }, 'L')),
+          h('button', { type: 'button', className: 'avatar-btn', 'aria-label': 'Daten & Backup', title: 'Daten & Backup', onClick: function () { setDataSheet(true); } },
+            h(A.Avatar, { size: 36, style: { background: token.colorPrimary, flex: 'none' } }, 'L'))),
         OFFLINE ? h(A.Alert, { banner: true, type: 'warning', icon: h(I.DisconnectOutlined), showIcon: true, title: 'Offline: Änderungen werden lokal gespeichert und synchronisiert, sobald wieder eine Verbindung besteht.', message: 'Offline: Änderungen werden lokal gespeichert und synchronisiert, sobald wieder eine Verbindung besteht.', style: { fontSize: 14 } }) : null,
         h('main', { ref: mainRef, style: { flex: 1, minHeight: 0, overflowY: 'auto', padding: fab ? '16px 16px 96px' : '16px 16px 24px' } }, page),
         fab ? h(A.FloatButton, {
@@ -2957,17 +3442,20 @@ html body {
         h(QrSheet, { open: qrSheet, close: function () { setQrSheet(false); }, sel: qrSel, setSel: setQrSel }),
         h(EanSheet, { open: eanSheet, close: function () { setEanSheet(false); }, onCode: function (code) {
           setEanSheet(false); setForm(function (f) { return Object.assign({}, f, { hasEan: true, ean: code }); }); toast('EAN erkannt: ' + code, false);
+          if (form.cat === 'food' && !form.name.trim()) offLookup(code).then(function (p) {
+            if (!p) { toast('Bei Open Food Facts nicht gefunden. Bitte Namen eingeben.', false, 'info'); return; }
+            setForm(function (f) { return f.ean === code && !f.name.trim() ? Object.assign({}, f, { name: p.name, pack: p.pack || f.pack }) : f; });
+            toast((p.demo ? 'Demo-Daten: ' : 'Open Food Facts: ') + p.name + (p.pack ? ', ' + p.pack : ''), false);
+          });
         } }),
-        h(AddSheet, { open: addOpen, close: function () { setAddOpen(false); },
-          item: function () { setAddOpen(false); openCreate({ mode: 'item', loc: itemsUI.f.loc }); },
-          loc: function () { setAddOpen(false); openCreate({ mode: 'loc' }); } }),
-        h(PrintSheet, { list: printList })
+        h(PrintSheet, { list: printList }),
+        h(DataSheet, { open: dataSheet, close: function () { setDataSheet(false); }, items: items, locs: locs, favs: favs, shopQty: shopQty, shopDone: shopDone, replaceAll: replaceAll, toast: toast, modal: modal })
       ));
   }
 
   var locale = (A.locales && (A.locales.de_DE || A.locales.deDE)) || undefined;
   if (window.dayjs && window.dayjs_locale_de) dayjs.locale('de');
-  ReactDOM.createRoot(document.getElementById('app')).render(
+  function startApp() { ReactDOM.createRoot(document.getElementById('app')).render(
     h(A.ConfigProvider, { locale: locale, theme: {
       token: { colorPrimary: '#1677FF', fontSize: 16, controlHeight: 44, controlHeightLG: 48, controlHeightSM: 36, controlInteractiveSize: 20 },
       components: {
@@ -2980,7 +3468,11 @@ html body {
         Breadcrumb: { fontSize: 15 },
         Descriptions: { titleMarginBottom: 12 }
       }
-    } }, h(A.App, { style: { height: '100%' }, message: { getContainer: appEl, top: 64, maxCount: 2 } }, h(App))));
+    } }, h(A.App, { style: { height: '100%' }, message: { getContainer: appEl, top: 64, maxCount: 2 } }, h(App)))); }
+  bootStore().then(startApp, function (e) { BOOT = demoData(); BOOT.error = e; startApp(); });
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+    window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () { /* ohne Offline-Cache weiter */ }); });
+  }
 })();
 </script>
 </body>

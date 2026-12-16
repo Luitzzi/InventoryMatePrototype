@@ -2,7 +2,7 @@
    Die App-Dateien kommen sofort aus dem Cache und werden im Hintergrund aktualisiert.
    Deine Daten liegen nicht hier, sondern in IndexedDB und bleiben bei Updates erhalten.
    Bei einer neuen Version VERSION erhöhen. */
-var VERSION = 'pilot-7';
+var VERSION = 'pilot-8';
 var CACHE = 'inventorymate-' + VERSION;
 var FILES = ['./', 'index.html', 'manifest.json', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png'];
 

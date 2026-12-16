@@ -425,6 +425,9 @@ html, body { height: 100%; margin: 0; background: #F5F5F5; font-family: -apple-s
 /* PoC Lebensmittel */
 #app .inv-icon { display: inline-flex; align-items: center; gap: 3px; height: 24px; font-size: 18px !important; line-height: 1; }
 #app .inv-icon .inv-sep { font-size: 14px; opacity: .45; }
+#app .app-header .brand { flex: none; }
+#app .reset-btn { margin-left: auto; flex: none; }
+@media (max-width: 459px) { #app .reset-label { display: none; } #app .reset-btn { width: 36px; height: 36px; padding: 0; } #app .reset-btn .ant-btn-icon { margin: 0 !important; } }
 #app .tree-row { display: flex; align-items: center; gap: 6px; min-height: 44px; padding-right: 4px; }
 #app .tree-row + .tree-row { border-top: 1px solid #F5F5F5; }
 #app .tree-tog { width: 32px; height: 40px; flex: none; display: inline-flex; align-items: center; justify-content: center; border: 0; background: none; padding: 0; color: rgba(0,0,0,.45); cursor: pointer; }
@@ -3192,6 +3195,22 @@ html body {
       setItemsUI({ q: '', cat: 'all', f: EMPTY_FILTER, open: [], view: 'cards' }); setFoodUI({ q: '', f: FOOD_FILTER0, open: [] });
       setRoute({ tab: 'home', stack: [] });
     }
+    var confirmModal = A.App.useApp().modal;
+    /* Beispieldaten zurücksetzen: alle Orte und Gegenstände leeren */
+    function clearAllData() {
+      confirmModal.confirm({
+        title: 'Beispieldaten zurücksetzen?', centered: true, getContainer: appEl,
+        content: 'Alle Orte und Gegenstände werden gelöscht, ebenso Einkaufszettel, Favoriten und eigene Tags und Kategorien. Danach startest du mit einem leeren Inventar.',
+        okText: 'Alles leeren', cancelText: 'Abbrechen', okButtonProps: { danger: true },
+        onOk: function () {
+          setData({ items: [], past: [], future: [] }); setLocs([]); setExtras({ tags: [], fcats: [] });
+          setFavs({}); setShopQtyAll({}); setShopDone([]);
+          setItemsUI({ q: '', cat: 'all', f: EMPTY_FILTER, open: [], view: 'cards' }); setFoodUI({ q: '', f: FOOD_FILTER0, open: [] });
+          setRoute({ tab: 'home', stack: [] });
+          toast('Alle Orte und Gegenstände gelöscht', false);
+        }
+      });
+    }
     var _xt = useState(BOOT.extras), extras = _xt[0], setExtras = _xt[1];
     useEffect(function () { saveKV('extras', extras); }, [extras]);
 
@@ -3504,6 +3523,7 @@ html body {
                 : h('button', { className: 'brand', onClick: function () { goTab('home'); }, 'aria-label': 'InventoryMate, zur Übersicht' },
                     h(I.HomeOutlined, { style: { fontSize: 24, color: token.colorPrimary } }),
                     h('span', null, 'Inventory', h('b', null, 'Mate'))),
+          title ? null : h(A.Button, { size: 'small', danger: true, icon: h(I.ClearOutlined), onClick: clearAllData, className: 'reset-btn', title: 'Beispieldaten zurücksetzen: alle Orte und Gegenstände leeren', 'aria-label': 'Beispieldaten zurücksetzen' }, h('span', { className: 'reset-label' }, 'Zurücksetzen')),
           h(A.Tag, { color: 'purple', style: { marginInlineEnd: 0 }, title: 'Proof of Concept: Lebensmittel' }, 'PoC'),
           OFFLINE ? h(A.Tag, { color: 'gold', style: { marginInlineEnd: 0 } }, 'Offline') : null,
           h('button', { type: 'button', className: 'avatar-btn', 'aria-label': 'Daten & Backup', title: 'Daten & Backup', onClick: function () { setDataSheet(true); } },
